@@ -1,0 +1,113 @@
+import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { contentHash } from './content-hash.js';
+import { registerWorkspace, lookupWorkspace } from './workspace-registry.js';
+const AI_FEEDBACK_DIR = process.env.AI_FEEDBACK_DIR ?? '.ai-feedback';
+function plansDir(workspacePath) {
+    return join(workspacePath, AI_FEEDBACK_DIR, 'plans');
+}
+function planPath(workspacePath, planId) {
+    return join(plansDir(workspacePath), `${planId}.html`);
+}
+function versionPath(workspacePath, planId, version) {
+    return join(plansDir(workspacePath), `${planId}.v${version}.html`);
+}
+function annotationsPath(workspacePath, planId) {
+    return join(plansDir(workspacePath), `${planId}.annotations.json`);
+}
+async function resolveWorkspace(planId) {
+    const ws = await lookupWorkspace(planId);
+    if (!ws) {
+        throw new Error(`Unknown planId "${planId}". No workspace registered.`);
+    }
+    return ws;
+}
+export async function createPlan(planId, html, workspacePath) {
+    const dir = plansDir(workspacePath);
+    await mkdir(dir, { recursive: true });
+    await registerWorkspace(planId, workspacePath);
+    const filePath = planPath(workspacePath, planId);
+    await writeFile(filePath, html, 'utf-8');
+    return {
+        planId,
+        filePath,
+        version: 1,
+        hash: contentHash(html),
+    };
+}
+export async function readPlan(planId) {
+    const ws = await resolveWorkspace(planId);
+    const filePath = planPath(ws, planId);
+    return readFile(filePath, 'utf-8');
+}
+export async function readAnnotations(planId) {
+    const ws = await resolveWorkspace(planId);
+    const path = annotationsPath(ws, planId);
+    try {
+        const raw = await readFile(path, 'utf-8');
+        return JSON.parse(raw);
+    }
+    catch {
+        return [];
+    }
+}
+export async function saveAnnotations(planId, annotations) {
+    const ws = await resolveWorkspace(planId);
+    const path = annotationsPath(ws, planId);
+    await writeFile(path, JSON.stringify(annotations, null, 3) + '\n', 'utf-8');
+}
+export async function listVersions(planId) {
+    const ws = await resolveWorkspace(planId);
+    const dir = plansDir(ws);
+    const prefix = `${planId}.v`;
+    let entries;
+    try {
+        entries = await readdir(dir);
+    }
+    catch {
+        return [];
+    }
+    const versions = [];
+    for (const entry of entries) {
+        if (entry.startsWith(prefix) && entry.endsWith('.html')) {
+            const vNum = parseInt(entry.slice(prefix.length, -5), 10);
+            if (!isNaN(vNum)) {
+                const info = await stat(join(dir, entry));
+                versions.push({ version: vNum, modifiedAt: info.mtime.toISOString() });
+            }
+        }
+    }
+    return versions.sort((a, b) => a.version - b.version);
+}
+export async function backupCurrentVersion(planId) {
+    const ws = await resolveWorkspace(planId);
+    const existing = await listVersions(planId);
+    const nextVersion = existing.length > 0
+        ? existing[existing.length - 1].version + 1
+        : 1;
+    const currentPath = planPath(ws, planId);
+    const currentHtml = await readFile(currentPath, 'utf-8');
+    const backupPath = versionPath(ws, planId, nextVersion);
+    await writeFile(backupPath, currentHtml, 'utf-8');
+    return nextVersion;
+}
+export async function writePlan(planId, html) {
+    const ws = await resolveWorkspace(planId);
+    const filePath = planPath(ws, planId);
+    await writeFile(filePath, html, 'utf-8');
+    const versions = await listVersions(planId);
+    const version = versions.length > 0
+        ? versions[versions.length - 1].version + 1
+        : 1;
+    return {
+        planId,
+        filePath,
+        version,
+        hash: contentHash(html),
+    };
+}
+export async function getPlanFilePath(planId) {
+    const ws = await resolveWorkspace(planId);
+    return planPath(ws, planId);
+}
+//# sourceMappingURL=plan-store.js.map

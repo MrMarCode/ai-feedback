@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>v3 Features Plan — ai-feedback</title>
+<style>
+:root {
+   --bg: #fafbfc; --card: #ffffff; --border: #e1e4e8; --text: #24292e;
+   --muted: #6a737d; --accent: #6c5ce7; --green: #28a745; --yellow: #d29922;
+   --blue: #0366d6; --red: #d73a49; --code-bg: #f6f8fa;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 32px; max-width: 900px; margin: 0 auto; line-height: 1.6; }
+h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+h2 { font-size: 18px; font-weight: 600; margin: 32px 0 12px; border-bottom: 2px solid var(--accent); padding-bottom: 6px; }
+h3 { font-size: 15px; font-weight: 600; margin: 20px 0 8px; }
+p, li { font-size: 14px; margin-bottom: 8px; }
+ul { padding-left: 20px; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { background: var(--code-bg); padding: 2px 6px; border-radius: 3px; font-size: 13px; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; overflow-x: auto; margin: 12px 0; font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; margin: 12px 0; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.badge-phase { background: #e8e4f8; color: var(--accent); }
+.badge-research { background: #fff3cd; color: #856404; }
+.badge-decision { background: #d4edda; color: #155724; }
+.diagram { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin: 12px 0; font-family: monospace; font-size: 12px; white-space: pre; overflow-x: auto; line-height: 1.5; }
+details { margin: 8px 0; }
+details summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--accent); padding: 4px 0; }
+details summary:hover { text-decoration: underline; }
+details > div, details > pre, details > ul { margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13px; }
+th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+th { background: var(--code-bg); font-weight: 600; }
+.input-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.input-row label { font-size: 13px; font-weight: 600; min-width: 120px; }
+.input-row select, .input-row input[type="text"] { font-size: 13px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; }
+.opinion-group { margin: 12px 0; }
+.opinion-group label { display: block; font-size: 13px; margin: 4px 0; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<h1>v3 Features Plan</h1>
+<p>Three feature areas: <span class="badge badge-phase">Phase A</span> UI framework migration, <span class="badge badge-phase">Phase B</span> shared library injection, <span class="badge badge-research">Research</span> Whisper STT integration.</p>
+
+<!-- ────────────────────────────────────────── -->
+<h2>Phase A — Migrate overlay to daisyUI + Tailwind + Alpine.js</h2>
+
+<p>Replace custom CSS/HTML in the annotation overlay and dashboard with <a href="https://daisyui.com/">daisyUI</a> components, <a href="https://tailwindcss.com/">Tailwind CSS</a> utilities, and <a href="https://alpinejs.dev/">Alpine.js</a> reactivity. All three load from CDN — zero build step.</p>
+
+<h3>CDN Tags (default header-tags setting)</h3>
+<pre>&lt;link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" /&gt;
+&lt;link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" /&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"&gt;&lt;/script&gt;
+&lt;script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.11/dist/cdn.min.js"&gt;&lt;/script&gt;
+&lt;script type="module"&gt;
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, securityLevel: 'loose' });
+&lt;/script&gt;</pre>
+<p><em>Note: <code>securityLevel: 'loose'</code> enables clickable links in Mermaid diagrams. This is safe since plans are local.</em></p>
+
+<h3>What changes</h3>
+<ul>
+   <li><strong>annotation-overlay.css</strong> — rewrite using Tailwind utility classes and daisyUI component classes (<code>btn</code>, <code>card</code>, <code>drawer</code>, <code>textarea</code>, <code>badge</code>, <code>modal</code>).</li>
+   <li><strong>annotation-overlay.js</strong> — replace imperative DOM creation with Alpine.js <code>x-data</code> / <code>x-show</code> / <code>x-bind</code> for sidebar, popup, and FABs. Eliminate manual <code>innerHTML</code> string building.</li>
+   <li><strong>Dashboard HTML</strong> — rewrite inline <code>&lt;style&gt;</code> and JS with daisyUI cards, Tailwind layout, Alpine.js for settings modal and workspace actions.</li>
+   <li><strong>plans.ts wrapWithOverlay</strong> — inject CDN tags in <code>&lt;head&gt;</code>, set <code>data-theme</code> attribute on <code>&lt;html&gt;</code> for theme control.</li>
+</ul>
+
+<h3>Diagrams in plans — Mermaid.js</h3>
+<p>Instead of ASCII diagrams, plans should use <a href="https://mermaid.js.org/">Mermaid.js</a> (<a href="https://github.com/mermaid-js/mermaid">72k★ GitHub</a>) — AI models are extensively trained on its syntax. Load via CDN with one script tag; any <code>&lt;pre class="mermaid"&gt;</code> is auto-rendered to SVG.</p>
+<pre>&lt;script type="module"&gt;
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'default' });
+&lt;/script&gt;</pre>
+<p>This would be included in the default header tags setting, alongside Tailwind/daisyUI/Alpine. The <code>init_plan</code> prompt would tell the model: <em>"Use Mermaid.js for diagrams — wrap diagram code in <code>&lt;pre class='mermaid'&gt;</code>"</em>.</p>
+
+<h3>Sidebar → daisyUI Drawer</h3>
+<div class="diagram">┌────────────────────────────────────────────────┐
+│  &lt;div class="drawer drawer-end"&gt;               │
+│    &lt;input id="af-drawer" type="checkbox" /&gt;    │
+│    &lt;div class="drawer-content"&gt;                │
+│      ← plan HTML body goes here →              │
+│    &lt;/div&gt;                                      │
+│    &lt;div class="drawer-side"&gt;                   │
+│      &lt;ul class="menu"&gt;                         │
+│        comment cards (daisyUI card-compact)     │
+│      &lt;/ul&gt;                                      │
+│    &lt;/div&gt;                                      │
+│  &lt;/div&gt;                                        │
+└────────────────────────────────────────────────┘</div>
+
+<h3>Popup → daisyUI Modal</h3>
+<div class="diagram">┌─────────────────────────────────────┐
+│  &lt;dialog class="modal"&gt;            │
+│    &lt;div class="modal-box"&gt;         │
+│      blockquote (quote)             │
+│      &lt;textarea class="textarea"&gt;   │
+│      btn-group: Cancel / Save       │
+│    &lt;/div&gt;                          │
+│  &lt;/dialog&gt;                         │
+└─────────────────────────────────────┘</div>
+
+<details>
+<summary>Detailed migration checklist (click to expand)</summary>
+<ul>
+   <li>Replace <code>#af-overlay-bar</code> with daisyUI <code>navbar</code> component</li>
+   <li>Replace <code>#af-popup</code> with daisyUI <code>modal</code> (use <code>&lt;dialog&gt;</code>)</li>
+   <li>Replace <code>#af-sidebar</code> with daisyUI <code>drawer drawer-end</code></li>
+   <li>Replace <code>.af-fab</code> buttons with daisyUI <code>btn btn-circle btn-primary</code></li>
+   <li>Replace <code>.af-sb-card</code> with daisyUI <code>card card-compact</code></li>
+   <li>Replace <code>.af-sb-comment</code> textarea with daisyUI <code>textarea textarea-bordered</code></li>
+   <li>Replace <code>.badge</code> elements with daisyUI <code>badge</code></li>
+   <li>Replace <code>#af-submit-btn</code> with daisyUI <code>btn btn-success</code></li>
+   <li>Replace settings modal with daisyUI <code>modal</code></li>
+   <li>Use Alpine.js <code>x-data</code> for state: <code>sidebarOpen</code>, <code>showStale</code>, <code>annotations[]</code>, <code>popup</code></li>
+   <li>Use Alpine.js <code>x-for</code> to render comment list (replaces innerHTML rebuilding)</li>
+   <li>Use Alpine.js <code>@click</code>, <code>@keydown.escape</code>, <code>@contextmenu</code> for event handling</li>
+   <li>Add <code>data-theme</code> toggle (light/dark) via Alpine store</li>
+</ul>
+</details>
+
+<div class="card" style="border-color: var(--green);">
+   <h3 style="margin-top:0; color: var(--green);">Decision: Theme — follow system preference</h3>
+   <p>Default: <code>prefers-color-scheme</code> → auto light/dark. Toggleable in settings (stored in <code>dashboard-config.json</code>). <code>data-theme</code> on <code>&lt;html&gt;</code> syncs overlay and plan content simultaneously.</p>
+</div>
+
+<!-- ────────────────────────────────────────── -->
+<h2>Phase B — Shared library injection for plan content</h2>
+
+<p><span class="badge badge-decision">Key Decision</span> How should Tailwind/daisyUI/Alpine get into plan HTML?</p>
+
+<h3>The problem</h3>
+<p>Currently the model generates raw HTML for plans. If we want plans to use Tailwind/daisyUI, the model needs to know these libraries are available. Three approaches:</p>
+
+<div class="card">
+<h3 style="margin-top:0">Option 1 — Built-in injection (recommended)</h3>
+<p>The server <strong>always</strong> injects CDN tags when serving any plan. The <code>init_plan</code> tool tells the model: <em>"Tailwind CSS, daisyUI, and Alpine.js are available — use their classes."</em></p>
+<ul>
+   <li><strong>Pro:</strong> Zero config. Model always knows. Theme sync is automatic. No duplicate headers.</li>
+   <li><strong>Pro:</strong> <code>create_plan</code> only needs to emit a <code>&lt;body&gt;</code> fragment — the server wraps it.</li>
+   <li><strong>Con:</strong> Couples all plans to these specific libraries.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">Option 2 — Configurable header tags (setting)</h3>
+<p>A new setting in the dashboard lets the user define custom <code>&lt;head&gt;</code> tags. <code>init_plan</code> returns these tags and instructs the model to use the imported libraries.</p>
+<ul>
+   <li><strong>Pro:</strong> User can swap libraries (e.g., Bootstrap instead of Tailwind).</li>
+   <li><strong>Con:</strong> More setup. User must know what CDN tags to paste. Model might not know all libraries.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">Option 3 — User prompt only</h3>
+<p>User writes "Use Tailwind and daisyUI" in their plan preferences. Model generates the <code>&lt;head&gt;</code> tags itself.</p>
+<ul>
+   <li><strong>Pro:</strong> Simplest implementation.</li>
+   <li><strong>Con:</strong> Model may generate wrong CDN URLs. Duplicates with overlay injection. No theme sync.</li>
+</ul>
+</div>
+
+<div class="card" style="border-color: var(--green);">
+   <h3 style="margin-top:0; color: var(--green);">Decision: Option 2 — Configurable header tags</h3>
+   <p>A settings textarea where the user pastes HTML <code>&lt;head&gt;</code> tags (CDN links/scripts). These are:</p>
+   <ul>
+      <li><strong>Injected automatically</strong> into every plan when served.</li>
+      <li><strong>Reported to the model</strong> via <code>init_plan</code>: “These libraries are auto-included, use them.”</li>
+      <li><strong>Pre-populated with defaults</strong> (Tailwind + daisyUI + Alpine), but user can edit/clear/swap.</li>
+   </ul>
+   <p>When the textarea is empty, no extra libraries or instructions are injected.</p>
+</div>
+
+<h3>Implementation sketch (Option 2)</h3>
+<div class="diagram">┌─ create_plan receives HTML ─────────────────────────┐
+│                                                      │
+│  Model generates:  &lt;h1&gt;My Plan&lt;/h1&gt;                 │
+│                    &lt;div class="card"&gt;...&lt;/div&gt;       │
+│                    (body-only fragment)               │
+│                                                      │
+├─ Server wraps at serve-time ─────────────────────────┤
+│                                                      │
+│  &lt;!DOCTYPE html&gt;                                     │
+│  &lt;html data-theme="dark"&gt;                            │
+│  &lt;head&gt;                                              │
+│    CDN: tailwind, daisyUI, alpine ← auto-injected    │
+│    overlay CSS                     ← auto-injected    │
+│  &lt;/head&gt;                                             │
+│  &lt;body&gt;                                              │
+│    overlay bar                     ← auto-injected    │
+│    {plan HTML}                     ← from create_plan │
+│    overlay JS + alpine init        ← auto-injected    │
+│  &lt;/body&gt;                                             │
+│  &lt;/html&gt;                                             │
+└──────────────────────────────────────────────────────┘</div>
+
+<p><strong>Key change to <code>create_plan</code>:</strong> The tool description says <em>"Writes pure HTML content (body fragment). The server wraps it with &lt;html&gt;, &lt;head&gt;, library CDN imports, and the annotation overlay at serve-time. Do NOT include &lt;html&gt;, &lt;head&gt;, or &lt;body&gt; tags."</em></p>
+
+<p><strong>Key change to <code>init_plan</code>:</strong> When header tags are configured, the response includes <code>autoIncludedLibraries</code> with the raw tags and a note: <em>"These libraries are automatically injected. Use their classes/directives in your HTML."</em> Plus user preferences.</p>
+
+<h3>Self-contained plans + iframe isolation</h3>
+
+<div class="card" style="border-color: var(--green);">
+   <h3 style="margin-top:0; color: var(--green);">Decision: Overlay is the host, plan is an iframe</h3>
+   <p>The overlay (sidebar, FABs, popup, toolbar, STT) lives in the <strong>host page</strong>. The plan HTML loads in an <strong>iframe</strong>. This cleanly solves multiple problems:</p>
+</div>
+
+<ul>
+   <li><strong>No CSS/JS conflicts.</strong> The plan's libraries (Tailwind, Bootstrap, whatever) can never collide with the overlay's own daisyUI + Tailwind + Alpine. They live in separate documents.</li>
+   <li><strong>Plans stay self-contained.</strong> The on-disk HTML file includes its own <code>&lt;html&gt;</code>/<code>&lt;head&gt;</code>/<code>&lt;body&gt;</code> with whatever CDN tags were configured at creation time. Opening the file standalone works perfectly. Old plans with different libraries still render correctly.</li>
+   <li><strong>Library changes don't break old plans.</strong> If the user switches from Tailwind to Bootstrap, old plans keep their original Tailwind CDN tags. The overlay doesn't care — it uses its own fixed stack.</li>
+   <li><strong>Theme sync via postMessage.</strong> The host page sends theme changes to the iframe via <code>postMessage</code>. The iframe listens and updates its <code>data-theme</code>.</li>
+   <li><strong>Annotation communication via postMessage.</strong> The overlay host sends/receives annotation data (highlight positions, selected text, etc.) to/from the iframe via <code>postMessage</code>.</li>
+</ul>
+
+<div class="diagram">Host page (served by ai-feedback):     iframe (plan file):
+
+&lt;html data-theme="dark"&gt;               &lt;html data-theme="dark"&gt;
+&lt;head&gt;                                 &lt;head&gt;
+  daisyUI, Tailwind, Alpine              CDN tags from creation
+  overlay CSS                            (Tailwind, Mermaid, etc)
+  Moonshine STT (lazy)                 &lt;/head&gt;
+&lt;/head&gt;                                &lt;body&gt;
+&lt;body&gt;                                   plan content
+  overlay bar (navbar)                   postMessage listener
+  &lt;iframe src="/plans/X/raw"&gt;          &lt;/body&gt;
+  sidebar (drawer)                     &lt;/html&gt;
+  popup (modal)
+  FABs
+  overlay JS + Alpine
+&lt;/body&gt;
+&lt;/html&gt;</div>
+
+<h3>Key implementation details</h3>
+<ul>
+   <li><strong>New route: <code>GET /plans/:planId/raw</code></strong> — serves the plan HTML file as-is (no overlay wrapping). This is what the iframe loads.</li>
+   <li><strong>Existing route: <code>GET /plans/:planId</code></strong> — serves the host page with overlay + iframe pointing to <code>/plans/:planId/raw</code>.</li>
+   <li><strong>Text selection in iframe:</strong> The iframe posts selection events (quote, XPath anchors) to the host via <code>postMessage</code>. The host renders highlight overlays and popups.</li>
+   <li><strong>Highlight rendering:</strong> Highlights are drawn inside the iframe (the iframe includes a small <code>&lt;script&gt;</code> injected at serve-time that listens for highlight commands from the host). This keeps highlights aligned with the plan content.</li>
+   <li><strong>Scrolling:</strong> The host can tell the iframe to scroll to a highlight position via <code>postMessage</code>.</li>
+</ul>
+
+<h3>create_plan writes self-contained HTML</h3>
+<p>The <code>create_plan</code> tool:</p>
+<ol>
+   <li>Receives body-only HTML from the model.</li>
+   <li>Reads the current header-tags setting from <code>dashboard-config.json</code>.</li>
+   <li>Wraps the body content with <code>&lt;html&gt;</code>/<code>&lt;head&gt;</code> (including the configured CDN tags) and <code>&lt;body&gt;</code>.</li>
+   <li>Writes the complete self-contained file to disk.</li>
+</ol>
+<p>This means the model only generates body content (fewer tokens), but the on-disk file is always a full, standalone HTML page.</p>
+
+<p><strong>Key change to <code>init_plan</code>:</strong> When header tags are configured, the response includes <code>autoIncludedLibraries</code> with a note: <em>"These libraries are automatically wrapped around your HTML body. Use their classes/directives. Do NOT include &lt;html&gt;, &lt;head&gt;, or &lt;body&gt; tags — just provide the body content."</em></p>
+
+<div class="card">
+   <h3 style="margin-top:0">Dashboard setting UI</h3>
+   <div class="diagram">┌─ Settings modal ──────────────────────────────────┐
+│                                                  │
+│  [Plan Preferences]     (existing textarea)      │
+│                                                  │
+│  [Library Header Tags]  (new textarea, large)    │
+│  Pre-filled with:                                │
+│    &lt;link href="...daisyui@5" rel="stylesheet"&gt;   │
+│    &lt;link href="...daisyui@5/themes.css" ...&gt;     │
+│    &lt;script src="...@tailwindcss/browser@4"&gt;      │
+│    &lt;script defer src="...alpinejs@3.15"&gt;         │
+│                                                  │
+│  [Save] [Cancel]                                 │
+│                                                  │
+└──────────────────────────────────────────────────┘</div>
+</div>
+
+<!-- ────────────────────────────────────────── -->
+<h2>Phase C — STT (Speech-to-Text)</h2>
+
+<h3>Approach: dual option — browser-side (Moonshine) or server-side (nodejs-whisper)</h3>
+
+<h3>Feasibility summary</h3>
+<table>
+<tr><th>Aspect</th><th>Browser: MoonshineJS</th><th>Server: nodejs-whisper</th></tr>
+<tr><td>Library</td><td><a href="https://github.com/moonshine-ai/moonshine-js">@moonshine-ai/moonshine-js</a> (71★, MIT, CDN-loadable) — built on <a href="https://github.com/moonshine-ai/moonshine">Moonshine</a> models which <a href="https://northflank.com/blog/best-open-source-speech-to-text-stt-model-in-2026-benchmarks">outperform Whisper tiny/small</a> at smaller size.</td><td><a href="https://github.com/ChetanXpro/nodejs-whisper">nodejs-whisper</a> (208★, MIT) — Node.js bindings for <a href="https://github.com/ggerganov/whisper.cpp">whisper.cpp</a>. Compiles C++ on install, CPU-optimized.</td></tr>
+<tr><td>WASM SIMD?</td><td>Uses ONNX Runtime (WebAssembly). WASM SIMD is supported in <a href="https://caniuse.com/wasm-simd">all modern browsers</a> (Chrome 91+, Firefox 89+, Safari 16.6+).</td><td>N/A — runs natively on server CPU.</td></tr>
+<tr><td>Model sizes</td><td><code>model/tiny</code> ~50 MB (smallest/fastest). Cached in browser.</td><td><code>tiny.en</code> 75 MB, <code>base.en</code> 142 MB. Auto-downloaded. Stored on disk.</td></tr>
+<tr><td>Latency</td><td>Real-time streaming with VAD. Transcription updates as you speak.</td><td>~1-3s for short audio on CPU. Audio must be uploaded first.</td></tr>
+<tr><td>Dependencies</td><td>CDN script tag, zero server changes.</td><td><code>npm install nodejs-whisper</code> + C++ build tools (<code>make</code>, <code>cmake</code>).</td></tr>
+<tr><td>Key advantage</td><td>Real-time streaming, no server load, VAD built in.</td><td>Works everywhere (no browser compat issues), faster on powerful CPUs.</td></tr>
+<tr><td>Key disadvantage</td><td>~50MB initial download per browser, browser compute.</td><td>Requires C++ build tools on user machine. Audio round-trip latency.</td></tr>
+</table>
+
+<h3>User flow</h3>
+<div class="diagram">A) With text selected:
+   1. User highlights text on plan
+   2. Holds push-to-talk key (configurable, default: T)
+   3. Microphone activates, recording indicator appears
+   4. User speaks their comment
+   5. Releases key → recording stops
+   6. Moonshine transcribes → text fills comment textarea
+   7. Comment popup opens with transcribed text pre-filled
+   8. User can edit before saving
+
+B) Without selection (general comment):
+   1. User holds push-to-talk key (no text selected)
+   2. Microphone activates, recording indicator appears
+   3. User speaks their comment
+   4. Releases key → recording stops
+   5. Transcribed text → new general comment in sidebar
+
+Alternative input mode: tap-to-start / tap-to-stop</div>
+
+<h3>Settings needed</h3>
+<table>
+<tr><th>Setting</th><th>Type</th><th>Default</th><th>Notes</th></tr>
+<tr><td>Enable STT</td><td>toggle</td><td>off</td><td>Opt-in due to model download</td></tr>
+<tr><td>STT backend</td><td>radio</td><td>browser</td><td>Browser (MoonshineJS) / Server (nodejs-whisper)</td></tr>
+<tr><td>Push-to-talk key</td><td>key capture</td><td>T</td><td>Configurable shortcut</td></tr>
+<tr><td>Input mode</td><td>radio</td><td>hold</td><td>Hold key vs. tap-to-toggle</td></tr>
+<tr><td>Language</td><td>dropdown</td><td>en</td><td>Moonshine supports en, es, and more</td></tr>
+</table>
+
+<h3>Architecture: Browser mode (MoonshineJS — recommended)</h3>
+<div class="diagram">┌─ Overlay JS ────────────────────────────────────┐
+│                                                  │
+│  Push-to-talk listener (configurable key)        │
+│       ↓ keydown                                  │
+│  MicrophoneTranscriber.start()                   │
+│  ↕ onTranscriptionUpdated → live-fill textarea   │
+│       ↓ keyup                                    │
+│  MicrophoneTranscriber.stop()                    │
+│  onTranscriptionCommitted → final text           │
+│       ↓                                          │
+│  showPopup() with transcribed text               │
+│                                                  │
+├─ Model lifecycle ────────────────────────────────┤
+│                                                  │
+│  CDN: @moonshine-ai/moonshine-js (loaded lazily) │
+│  Model: "model/tiny" (~50MB, cached in browser)  │
+│  First use: progress indicator during download   │
+│  Subsequent: instant from cache                  │
+│                                                  │
+└──────────────────────────────────────────────────┘</div>
+
+<h3>Architecture: Server mode (nodejs-whisper — fallback)</h3>
+<div class="diagram">┌─ Overlay JS ────────────────────────────────────┐
+│                                                  │
+│  Push-to-talk listener (configurable key)        │
+│       ↓ keydown                                  │
+│  MediaRecorder.start() → collect audio chunks    │
+│       ↓ keyup                                    │
+│  MediaRecorder.stop() → Blob                     │
+│  POST /api/stt  (audio/webm blob)                │
+│       ↓                                          │
+│  Server: save tmp file → nodejs-whisper → text   │
+│       ↓ JSON response                            │
+│  showPopup() with transcribed text               │
+│                                                  │
+├─ Server side ────────────────────────────────────┤
+│                                                  │
+│  npm install nodejs-whisper (compiles whisper.cpp)│
+│  Auto-downloads model on first use               │
+│  POST /api/stt route: receives audio, returns    │
+│  { text } JSON                                   │
+│                                                  │
+└──────────────────────────────────────────────────┘</div>
+
+<details>
+<summary>Implementation steps (click to expand)</summary>
+<ol>
+   <li>Add STT settings to <code>dashboard-config.json</code> (enabled, backend, key, mode, language)</li>
+   <li>Add STT settings section to dashboard settings modal</li>
+   <li>Pass STT settings into overlay via <code>window.__afSttConfig</code></li>
+   <li><strong>Browser mode:</strong> Lazy-load <a href="https://github.com/moonshine-ai/moonshine-js">MoonshineJS</a> from CDN. Create <code>MicrophoneTranscriber</code> on first push-to-talk. Stream text into popup textarea.</li>
+   <li><strong>Server mode:</strong> Add <a href="https://github.com/ChetanXpro/nodejs-whisper">nodejs-whisper</a> as optional dependency. Add <code>POST /api/stt</code> route. MediaRecorder in overlay sends audio blob to server.</li>
+   <li>Show recording indicator (pulsing red dot + animation) during recording</li>
+   <li>Show model download progress bar on first browser-mode use</li>
+</ol>
+</details>
+
+<div class="card" style="border-color: var(--accent);">
+   <h3 style="margin-top:0; color: var(--accent);">STT backend preference</h3>
+   <p>Both are implemented. User picks in settings. MoonshineJS is the default (zero server deps, real-time streaming). Server mode available as fallback.</p>
+   <div class="opinion-group">
+      <p><strong>Start with browser-only (MoonshineJS) and add server later?</strong></p>
+      <label><input type="radio" name="stt-impl-order" value="browser-first"> Yes — browser-only first, server mode later</label>
+      <label><input type="radio" name="stt-impl-order" value="both"> Implement both simultaneously</label>
+   </div>
+</div>
+
+<!-- ────────────────────────────────────────── -->
+<h2>Implementation order</h2>
+
+<table>
+<tr><th>Phase</th><th>Scope</th><th>Depends on</th></tr>
+<tr><td><span class="badge badge-phase">A</span></td><td>Migrate overlay + dashboard to daisyUI/Tailwind/Alpine</td><td>—</td></tr>
+<tr><td><span class="badge badge-phase">B</span></td><td>Configurable header-tags setting + update create_plan/init_plan</td><td>A (CDN tags already injected)</td></tr>
+<tr><td><span class="badge badge-phase">C</span></td><td>STT — MoonshineJS browser mode (+ optional nodejs-whisper server)</td><td>A (overlay uses Alpine), B (settings UI exists)</td></tr>
+</table>
+
+</body>
+</html>

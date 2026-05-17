@@ -1,0 +1,464 @@
+/* Annotation overlay — injected at serve-time. Uses Alpine.js + daisyUI. */
+(function() {
+   'use strict';
+
+   var planId = window.__afPlanId;
+   var contentHash = window.__afContentHash;
+   var readOnly = window.__afReadOnly;
+
+   // ── XPath helpers ──────────────────────────────────────────
+   function getXPath(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+         var parent = node.parentElement;
+         if (!parent) return '';
+         var siblings = Array.from(parent.childNodes).filter(function(n) { return n.nodeType === Node.TEXT_NODE; });
+         var idx = siblings.indexOf(node) + 1;
+         return getXPath(parent) + '/text()[' + idx + ']';
+      }
+      if (node === document.body) return '/html/body';
+      var parent = node.parentElement;
+      if (!parent) return '';
+      var siblings = Array.from(parent.children).filter(function(el) { return el.tagName === node.tagName; });
+      var idx = siblings.indexOf(node) + 1;
+      return getXPath(parent) + '/' + node.tagName.toLowerCase() + '[' + idx + ']';
+   }
+
+   function resolveXPath(xpath) {
+      try {
+         var result = document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
+         return result.singleNodeValue;
+      } catch (e) { return null; }
+   }
+
+   function getTextNodesInRange(range) {
+      var ancestor = range.commonAncestorContainer;
+      if (ancestor.nodeType === Node.TEXT_NODE) return [ancestor];
+      var walker = document.createTreeWalker(ancestor, NodeFilter.SHOW_TEXT);
+      var nodes = [];
+      while (walker.nextNode()) {
+         if (range.intersectsNode(walker.currentNode)) nodes.push(walker.currentNode);
+      }
+      return nodes;
+   }
+
+   function buildAnchors(range) {
+      var textNodes = getTextNodesInRange(range);
+      var anchors = [];
+      for (var i = 0; i < textNodes.length; i++) {
+         var node = textNodes[i];
+         var xpath = getXPath(node);
+         var nodeLen = (node.textContent || '').length;
+         var startOffset = 0, endOffset = nodeLen;
+         if (i === 0) startOffset = (node === range.startContainer) ? range.startOffset : 0;
+         if (i === textNodes.length - 1) endOffset = (node === range.endContainer) ? range.endOffset : nodeLen;
+         if (startOffset === endOffset) continue;
+         anchors.push({ xpath: xpath, startOffset: startOffset, endOffset: endOffset });
+      }
+      return anchors;
+   }
+
+   // ── Highlight overlay container ────────────────────────────
+   var highlightContainer = null;
+
+   function getHighlightContainer() {
+      if (!highlightContainer) {
+         highlightContainer = document.createElement('div');
+         highlightContainer.id = 'af-highlight-container';
+         document.body.appendChild(highlightContainer);
+      }
+      return highlightContainer;
+   }
+
+   // ── Highlight rendering (overlay divs) ─────────────────────
+   function rectsForAnchor(anchor) {
+      var node = resolveXPath(anchor.xpath);
+      if (!node || node.nodeType !== Node.TEXT_NODE) return [];
+      var text = node.textContent || '';
+      var start = Math.min(anchor.startOffset, text.length);
+      var end = Math.min(anchor.endOffset, text.length);
+      if (start >= end) return [];
+      var range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      return Array.from(range.getClientRects());
+   }
+
+   function rectsForLegacy(annotation) {
+      var node = resolveXPath(annotation.xpath);
+      if (!node || node.nodeType !== Node.TEXT_NODE) return [];
+      var text = node.textContent || '';
+      var start = text.indexOf(annotation.quote);
+      if (start === -1) return [];
+      return rectsForAnchor({ xpath: annotation.xpath, startOffset: start, endOffset: start + annotation.quote.length });
+   }
+
+   function rectsForAnnotation(annotation) {
+      if (annotation.anchors && annotation.anchors.length > 0) {
+         var allRects = [];
+         annotation.anchors.forEach(function(a) { allRects = allRects.concat(rectsForAnchor(a)); });
+         return allRects;
+      }
+      if (annotation.xpath) return rectsForLegacy(annotation);
+      return [];
+   }
+
+   function createHighlightDiv(rect, idx, annotation) {
+      var div = document.createElement('div');
+      div.className = 'af-highlight';
+      div.dataset.afIdx = String(idx);
+      div.title = annotation.comment || '';
+      div.style.top = (window.scrollY + rect.top) + 'px';
+      div.style.left = (window.scrollX + rect.left) + 'px';
+      div.style.width = rect.width + 'px';
+      div.style.height = rect.height + 'px';
+      var isStale = annotation.contentHash !== contentHash;
+      if (isStale) {
+         div.classList.add('af-stale');
+         if (window.__afStore && window.__afStore.showStale) div.classList.add('af-show-stale');
+      }
+      div.addEventListener('click', function(e) {
+         e.stopPropagation();
+         onHighlightClick(idx);
+      });
+      return div;
+   }
+
+   function renderAllHighlights() {
+      var container = getHighlightContainer();
+      container.innerHTML = '';
+      var store = window.__afStore;
+      var anns = store ? store.annotations : [];
+      anns.forEach(function(a, i) {
+         rectsForAnnotation(a).forEach(function(r) {
+            container.appendChild(createHighlightDiv(r, i, a));
+         });
+      });
+   }
+
+   function removeTempHighlights() {
+      document.querySelectorAll('.af-highlight-temp').forEach(function(el) { el.remove(); });
+   }
+
+   function renderTempHighlights(rects) {
+      var container = getHighlightContainer();
+      rects.forEach(function(r) {
+         var div = document.createElement('div');
+         div.className = 'af-highlight af-highlight-temp';
+         div.style.top = (window.scrollY + r.top) + 'px';
+         div.style.left = (window.scrollX + r.left) + 'px';
+         div.style.width = r.width + 'px';
+         div.style.height = r.height + 'px';
+         container.appendChild(div);
+      });
+   }
+
+   var repositionTimer = null;
+   function scheduleReposition() {
+      clearTimeout(repositionTimer);
+      repositionTimer = setTimeout(renderAllHighlights, 100);
+   }
+   window.addEventListener('scroll', scheduleReposition, { passive: true });
+   window.addEventListener('resize', scheduleReposition);
+
+   // ── Popup helpers ──────────────────────────────────────────
+   function showNewAnnotationPopup(selection) {
+      if (readOnly) return;
+      var store = window.__afStore;
+      if (!store) return;
+
+      var range = selection.getRangeAt(0);
+      var quote = selection.toString().trim();
+      if (!quote) return;
+
+      var anchors = buildAnchors(range);
+      if (anchors.length === 0) return;
+
+      var annotation = { quote: quote, comment: '', anchors: anchors, contentHash: contentHash, createdAt: new Date().toISOString() };
+      var allRects = Array.from(range.getClientRects());
+      if (allRects.length === 0) allRects = [range.getBoundingClientRect()];
+      renderTempHighlights(allRects);
+
+      var lastRect = allRects[allRects.length - 1];
+      store.openPopup(annotation, null, lastRect);
+   }
+
+   function onHighlightClick(idx) {
+      var store = window.__afStore;
+      if (!store) return;
+
+      if (readOnly) {
+         store.sidebarOpen = true;
+         store.scrollToCard(idx);
+         return;
+      }
+
+      var annotation = store.annotations[idx];
+      if (!annotation) return;
+      var rects = rectsForAnnotation(annotation);
+      if (rects.length === 0) return;
+      store.openPopup(annotation, idx, rects[rects.length - 1]);
+   }
+
+   // ── Selection listeners ────────────────────────────────────
+   document.addEventListener('contextmenu', function(e) {
+      if (readOnly) return;
+      var sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+      e.preventDefault();
+      showNewAnnotationPopup(sel);
+   });
+
+   document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+         var store = window.__afStore;
+         if (store && store.popupVisible && !store.popupComment.trim()) {
+            store.cancelPopup();
+         }
+         return;
+      }
+      if (readOnly) return;
+      if (e.key !== 'c' && e.key !== 'C') return;
+      if (e.target.closest('textarea, input, [contenteditable]')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+      e.preventDefault();
+      showNewAnnotationPopup(sel);
+   });
+
+   document.addEventListener('click', function(e) {
+      var store = window.__afStore;
+      if (!store || !store.popupVisible) return;
+      if (e.target.closest('#af-overlay-bar, #af-sidebar, .af-fab, #af-popup')) return;
+      if (!e.target.closest('.af-highlight')) {
+         store.cancelPopup();
+      }
+   });
+
+   // ── Input capture + localStorage persistence ──────────────
+   var INPUT_STORAGE_KEY = 'af-inputs-' + planId;
+
+   function getInputSelector(el) {
+      return (el.name || el.id || el.getAttribute('data-af-key') || '');
+   }
+
+   function saveInputsToStorage() {
+      var data = {};
+      document.querySelectorAll('input, select, textarea').forEach(function(el) {
+         var key = getInputSelector(el);
+         if (!key || el.closest('#af-overlay-bar, #af-popup, #af-sidebar')) return;
+         if (el.type === 'checkbox') data[key] = el.checked;
+         else if (el.type === 'radio') { if (el.checked) data[key] = el.value; }
+         else data[key] = el.value;
+      });
+      try { localStorage.setItem(INPUT_STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+   }
+
+   function restoreInputsFromStorage() {
+      var raw;
+      try { raw = localStorage.getItem(INPUT_STORAGE_KEY); } catch (e) { return; }
+      if (!raw) return;
+      var data;
+      try { data = JSON.parse(raw); } catch (e) { return; }
+      document.querySelectorAll('input, select, textarea').forEach(function(el) {
+         var key = getInputSelector(el);
+         if (!key || !(key in data) || el.closest('#af-overlay-bar, #af-popup, #af-sidebar')) return;
+         if (el.type === 'checkbox') el.checked = !!data[key];
+         else if (el.type === 'radio') el.checked = (el.value === data[key]);
+         else el.value = data[key];
+      });
+   }
+
+   function captureInputValues() {
+      var values = {};
+      document.querySelectorAll('input, select, textarea').forEach(function(el) {
+         var name = el.name || el.id;
+         if (!name || el.closest('#af-overlay-bar, #af-popup, #af-sidebar')) return;
+         if (el.type === 'checkbox') values[name] = el.checked;
+         else if (el.type === 'radio') { if (el.checked) values[name] = el.value; }
+         else values[name] = el.value;
+      });
+      return values;
+   }
+
+   // ── Alpine.js store ────────────────────────────────────────
+   document.addEventListener('alpine:init', function() {
+      Alpine.store('af', {
+         annotations: [],
+         sidebarOpen: false,
+         showStale: false,
+         popupVisible: false,
+         popupTop: '0px',
+         popupLeft: '0px',
+         popupQuote: '',
+         popupComment: '',
+         popupIdx: null,
+         popupAnnotation: null,
+         submitted: false,
+
+         get activeAnnotations() {
+            return this.annotations.filter(function(a) { return a.contentHash === contentHash; });
+         },
+         get anchoredAnnotations() {
+            return this.activeAnnotations.filter(function(a) { return a.quote; });
+         },
+         get generalAnnotations() {
+            return this.activeAnnotations.filter(function(a) { return !a.quote; });
+         },
+         get orderedAnnotations() {
+            return this.anchoredAnnotations.concat(this.generalAnnotations);
+         },
+
+         realIdx: function(a) { return this.annotations.indexOf(a); },
+
+         openPopup: function(annotation, idx, rect) {
+            this.popupAnnotation = annotation;
+            this.popupIdx = idx;
+            this.popupQuote = annotation.quote ? ('"' + annotation.quote + '"') : '(General comment)';
+            this.popupComment = annotation.comment || '';
+            this.popupTop = (window.scrollY + rect.bottom + 8) + 'px';
+            this.popupLeft = Math.max(8, rect.left) + 'px';
+            this.popupVisible = true;
+         },
+
+         savePopup: function() {
+            var comment = this.popupComment.trim();
+            if (!comment) {
+               this.cancelPopup();
+               return;
+            }
+            if (this.popupIdx !== null) {
+               this.annotations[this.popupIdx].comment = comment;
+            } else if (this.popupAnnotation) {
+               this.popupAnnotation.comment = comment;
+               this.annotations.push(this.popupAnnotation);
+            }
+            this.popupVisible = false;
+            this.popupAnnotation = null;
+            removeTempHighlights();
+            renderAllHighlights();
+            this._debouncedSave();
+         },
+
+         cancelPopup: function() {
+            if (this.popupIdx === null) removeTempHighlights();
+            this.popupVisible = false;
+            this.popupAnnotation = null;
+         },
+
+         deleteFromPopup: function() {
+            if (this.popupIdx !== null) {
+               this.annotations.splice(this.popupIdx, 1);
+               this.popupVisible = false;
+               this.popupAnnotation = null;
+               renderAllHighlights();
+               this._debouncedSave();
+            }
+         },
+
+         deleteAnnotation: function(idx) {
+            this.annotations.splice(idx, 1);
+            renderAllHighlights();
+            this._debouncedSave();
+         },
+
+         updateComment: function(idx, comment) {
+            if (this.annotations[idx]) {
+               this.annotations[idx].comment = comment;
+               renderAllHighlights();
+               this._debouncedSave();
+            }
+         },
+
+         addGeneralComment: function() {
+            this.annotations.push({
+               quote: '', comment: '', anchors: [],
+               contentHash: contentHash, createdAt: new Date().toISOString(),
+            });
+            this.sidebarOpen = true;
+            this._debouncedSave();
+         },
+
+         scrollToHighlight: function(idx) {
+            var divs = document.querySelectorAll('.af-highlight[data-af-idx="' + idx + '"]');
+            if (divs.length > 0) {
+               divs[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+               divs.forEach(function(d) { d.classList.add('af-flash'); });
+               setTimeout(function() { divs.forEach(function(d) { d.classList.remove('af-flash'); }); }, 1200);
+            }
+         },
+
+         scrollToCard: function(idx) {
+            var self = this;
+            self.sidebarOpen = true;
+            setTimeout(function() {
+               var card = document.querySelector('.af-sb-card[data-idx="' + idx + '"]');
+               if (card) {
+                  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  card.classList.add('af-card-flash');
+                  setTimeout(function() { card.classList.remove('af-card-flash'); }, 1200);
+               }
+            }, 150);
+         },
+
+         toggleStale: function() {
+            this.showStale = !this.showStale;
+            document.querySelectorAll('.af-highlight.af-stale').forEach(function(el) {
+               el.classList.toggle('af-show-stale', Alpine.store('af').showStale);
+            });
+         },
+
+         submitFeedback: function() {
+            var self = this;
+            var payload = {
+               annotations: self.activeAnnotations,
+               inputValues: captureInputValues(),
+               submittedAt: new Date().toISOString(),
+            };
+            fetch('/plans/' + planId + '/feedback', {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify(payload),
+            }).then(function(res) {
+               if (res.ok) self.submitted = true;
+            });
+         },
+
+         _saveTimer: null,
+         _debouncedSave: function() {
+            var self = this;
+            clearTimeout(self._saveTimer);
+            self._saveTimer = setTimeout(function() {
+               fetch('/plans/' + planId + '/annotations', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ annotations: self.annotations }),
+               }).catch(function() {});
+            }, 800);
+         },
+
+         loadAnnotations: function() {
+            var self = this;
+            fetch('/plans/' + planId + '/annotations').then(function(res) {
+               if (res.ok) return res.json();
+               return { annotations: [] };
+            }).then(function(data) {
+               self.annotations = data.annotations || [];
+               renderAllHighlights();
+            }).catch(function() {});
+         },
+      });
+
+      window.__afStore = Alpine.store('af');
+      Alpine.store('af').loadAnnotations();
+      restoreInputsFromStorage();
+      document.addEventListener('input', function(e) {
+         if (e.target.closest('#af-popup, #af-sidebar')) return;
+         saveInputsToStorage();
+      });
+      document.addEventListener('change', function(e) {
+         if (e.target.closest('#af-popup, #af-sidebar')) return;
+         saveInputsToStorage();
+      });
+   });
+})();

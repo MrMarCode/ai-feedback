@@ -76,110 +76,91 @@ router.get('/dashboard', async (_req, res) => {
 
       const planRows = plans.map(p => {
          const statusBadge = p.pending
-            ? '<span class="badge pending">Awaiting feedback</span>'
-            : '<span class="badge idle">Idle</span>';
+            ? '<span class="badge badge-warning badge-sm">Awaiting feedback</span>'
+            : '<span class="badge badge-success badge-sm badge-outline">Idle</span>';
          const missingBadge = !p.exists
-            ? ' <span class="badge missing">File missing</span>'
+            ? ' <span class="badge badge-error badge-sm">File missing</span>'
             : '';
          const messageHtml = (p.pending && p.message)
-            ? `<div class="plan-message">${escapeHtml(p.message)}</div>`
+            ? `<div class="text-xs text-base-content/50 italic ml-11 pb-1">${escapeHtml(p.message)}</div>`
             : '';
-         const linkClass = p.exists ? '' : ' class="plan-missing"';
+         const linkClass = p.exists
+            ? 'link link-primary no-underline hover:underline'
+            : 'link text-base-content/40 line-through';
 
-         return `<div class="plan-row">
-            <a href="/plans/${escapeHtml(p.planId)}"${linkClass}>${escapeHtml(p.planId)}</a>
-            <span class="plan-meta">v${p.versionCount} ${statusBadge}${missingBadge}</span>
-            ${messageHtml}
-         </div>`;
+         return `<div class="flex items-center gap-3 px-4 py-1.5 pl-11 text-sm hover:bg-base-content/5">
+            <a href="/plans/${escapeHtml(p.planId)}" class="${linkClass}">${escapeHtml(p.planId)}</a>
+            <span class="text-xs text-base-content/50 flex items-center gap-1.5">v${p.versionCount} ${statusBadge}${missingBadge}</span>
+         </div>${messageHtml}`;
       }).join('');
 
       const encodedPath = encodeURIComponent(wsPath);
 
-      return `<div class="ws-card">
-         <div class="ws-header">
-            <span class="ws-icon">📁</span>
-            <div class="ws-title-group">
-               <span class="ws-name" id="ws-name-${encodedPath}">${escapeHtml(displayName)}</span>
-               <span class="ws-path">${escapeHtml(wsPath)}</span>
+      return `<div class="card bg-base-200 border border-base-content/10 mb-3 overflow-hidden">
+         <div class="flex items-center gap-3 px-4 py-3 border-b border-base-content/10">
+            <span class="text-lg shrink-0">📁</span>
+            <div class="flex-1 min-w-0">
+               <span class="font-semibold text-sm block" id="ws-name-${encodedPath}">${escapeHtml(displayName)}</span>
+               <span class="text-xs text-base-content/40 font-mono block truncate">${escapeHtml(wsPath)}</span>
             </div>
-            <div class="ws-actions">
-               <button class="ws-btn" title="Edit project label" onclick="editWsName('${escapeHtml(encodedPath)}')">✏️</button>
-               <button class="ws-btn ws-remove" title="Remove listing" onclick="removeWs('${escapeHtml(encodedPath)}')">×</button>
+            <div class="flex gap-1 shrink-0">
+               <button class="btn btn-xs btn-ghost" title="Edit project label" onclick="editWsName('${escapeHtml(encodedPath)}')">✏️</button>
+               <button class="btn btn-xs btn-ghost text-error" title="Remove listing" onclick="removeWs('${escapeHtml(encodedPath)}')">✕</button>
             </div>
          </div>
-         <div class="plan-list">${planRows || '<div class="plan-empty">No plans in this workspace.</div>'}</div>
+         <div class="py-1">${planRows || '<div class="text-sm text-base-content/40 px-4 py-2 pl-11">No plans in this workspace.</div>'}</div>
       </div>`;
    }).join('');
 
    const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ai-feedback dashboard</title>
-<style>
-:root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#c9d1d9; --muted:#8b949e; --green:#3fb950; --yellow:#d29922; --blue:#58a6ff; --accent:#6c5ce7; --red:#f85149; }
-* { margin:0; padding:0; box-sizing:border-box; }
-body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; padding:24px; max-width:800px; margin:0 auto; }
-h1 { font-size:20px; font-weight:600; margin-bottom:20px; display:flex; align-items:center; gap:8px; }
-h1 .dot { width:8px; height:8px; border-radius:50%; background:var(--green); }
-.ws-card { background:var(--card); border:1px solid var(--border); border-radius:8px; margin-bottom:12px; overflow:hidden; }
-.ws-header { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--border); }
-.ws-icon { font-size:18px; flex-shrink:0; }
-.ws-title-group { flex:1; min-width:0; }
-.ws-name { font-size:15px; font-weight:600; display:block; }
-.ws-path { font-size:11px; color:var(--muted); font-family:monospace; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ws-actions { display:flex; gap:4px; flex-shrink:0; }
-.ws-btn { background:none; border:none; cursor:pointer; font-size:14px; padding:4px 6px; border-radius:4px; color:var(--muted); }
-.ws-btn:hover { background:rgba(255,255,255,0.05); color:var(--text); }
-.ws-remove { font-size:18px; font-weight:bold; }
-.ws-remove:hover { color:var(--red); }
-.plan-list { padding:4px 0; }
-.plan-row { display:flex; align-items:center; gap:10px; padding:6px 16px 6px 44px; font-size:14px; }
-.plan-row:hover { background:rgba(255,255,255,0.02); }
-.plan-row a { color:var(--blue); text-decoration:none; flex-shrink:0; }
-.plan-row a:hover { text-decoration:underline; }
-.plan-row a.plan-missing { color:var(--muted); text-decoration:line-through; }
-.plan-meta { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
-.plan-message { font-size:11px; color:var(--muted); font-style:italic; margin-left:44px; padding-bottom:4px; }
-.plan-empty { font-size:13px; color:var(--muted); padding:8px 16px 8px 44px; }
-.badge { padding:2px 8px; border-radius:12px; font-size:11px; font-weight:500; }
-.badge.pending { background:rgba(210,153,34,0.15); color:var(--yellow); }
-.badge.idle { background:rgba(63,185,80,0.1); color:var(--green); }
-.badge.missing { background:rgba(248,81,73,0.1); color:var(--red); }
-.empty { text-align:center; padding:60px 20px; color:var(--muted); }
-.refresh-note { font-size:11px; color:var(--muted); margin-top:16px; text-align:center; }
-.settings-fab { position:fixed; top:24px; right:24px; width:40px; height:40px; border-radius:50%; border:none; background:#2a2a3e; color:#ccc; font-size:18px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; }
-.settings-fab:hover { background:#3a3a5e; }
-.modal-bg { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:10000; display:none; align-items:center; justify-content:center; }
-.modal-bg.open { display:flex; }
-.modal { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:24px; width:480px; max-width:90vw; }
-.modal h2 { font-size:16px; margin-bottom:16px; }
-.modal label { font-size:13px; color:var(--muted); display:block; margin-bottom:4px; }
-.modal textarea { width:100%; min-height:80px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px; font-size:13px; font-family:sans-serif; resize:vertical; box-sizing:border-box; }
-.modal .char-count { font-size:11px; color:var(--muted); text-align:right; margin-top:4px; }
-.modal-actions { display:flex; gap:8px; margin-top:16px; justify-content:flex-end; }
-.modal-actions button { padding:6px 16px; border-radius:6px; border:none; cursor:pointer; font-size:13px; }
-.modal .btn-save { background:var(--accent); color:white; }
-.modal .btn-cancel { background:var(--border); color:var(--text); }
-</style>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"><\/script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.11/dist/cdn.min.js"><\/script>
+<script>
+(function(){
+   var saved = localStorage.getItem('af-theme');
+   if (saved) { document.documentElement.setAttribute('data-theme', saved); }
+   else if (window.matchMedia('(prefers-color-scheme: light)').matches) { document.documentElement.setAttribute('data-theme', 'light'); }
+})()
+<\/script>
 </head>
-<body>
-<h1><span class="dot"></span> ai-feedback</h1>
-<button class="settings-fab" onclick="openSettings()" title="Settings">⚙</button>
+<body class="bg-base-100 text-base-content p-6 max-w-3xl mx-auto">
+
+<div class="flex items-center justify-between mb-5">
+   <h1 class="text-xl font-semibold flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-success"></span> ai-feedback
+   </h1>
+   <button x-data x-on:click="$dispatch('open-settings')" class="btn btn-circle btn-sm btn-ghost text-lg" title="Settings">⚙</button>
+</div>
+
 ${workspacePaths.length === 0
-   ? '<div class="empty">No workspaces registered yet.<br>Use <code>create_plan</code> to get started.</div>'
+   ? '<div class="text-center py-16 text-base-content/40">No workspaces registered yet.<br>Use <code class="kbd kbd-sm">create_plan</code> to get started.</div>'
    : workspaceCards}
 
-<div class="modal-bg" id="settings-modal">
-   <div class="modal">
-      <h2>⚙ Settings</h2>
-      <label for="pref-input">Plan Preferences (included in init_plan response, max 500 chars)</label>
-      <textarea id="pref-input" maxlength="500" placeholder="e.g. Use dark theme with purple accents. Keep plans concise. Include architecture diagrams...">${escapeHtml(config.planPreferences)}</textarea>
-      <div class="char-count"><span id="pref-count">${config.planPreferences.length}</span>/500</div>
-      <div class="modal-actions">
-         <button class="btn-cancel" onclick="closeSettings()">Cancel</button>
-         <button class="btn-save" onclick="savePreferences()">Save</button>
+<!-- ── Settings modal ── -->
+<div x-data="{ open: false, prefs: ${JSON.stringify(escapeHtml(config.planPreferences))}, count: ${config.planPreferences.length} }"
+   x-on:open-settings.window="open = true; prefs = $refs.prefArea ? $refs.prefArea.value : prefs" x-cloak>
+   <div x-show="open" class="fixed inset-0 bg-black/60 z-[10000] flex items-center justify-center" x-on:click.self="open = false"
+      x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+      x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+      <div class="card bg-base-200 border border-base-content/10 p-6 w-[480px] max-w-[90vw] shadow-2xl">
+         <h2 class="text-base font-semibold mb-4">⚙ Settings</h2>
+         <label class="label text-xs text-base-content/50 mb-1">Plan Preferences (included in init_plan response, max 500 chars)</label>
+         <textarea x-ref="prefArea" class="textarea textarea-bordered w-full min-h-20 text-sm"
+            maxlength="500" x-model="prefs"
+            x-on:input="count = prefs.length"
+            placeholder="e.g. Use dark theme with purple accents. Keep plans concise. Include architecture diagrams..."></textarea>
+         <div class="text-xs text-base-content/40 text-right mt-1"><span x-text="count"></span>/500</div>
+         <div class="flex gap-2 mt-4 justify-end">
+            <button class="btn btn-sm btn-ghost" x-on:click="open = false">Cancel</button>
+            <button class="btn btn-sm btn-primary" x-on:click="fetch('/api/plan-preferences', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preferences: prefs }) }).then(() => open = false)">Save</button>
+         </div>
       </div>
    </div>
 </div>
@@ -203,25 +184,7 @@ function removeWs(encodedPath) {
          .then(function() { location.reload(); });
    }
 }
-function openSettings() {
-   document.getElementById('settings-modal').classList.add('open');
-}
-function closeSettings() {
-   document.getElementById('settings-modal').classList.remove('open');
-}
-var prefInput = document.getElementById('pref-input');
-var prefCount = document.getElementById('pref-count');
-prefInput.addEventListener('input', function() {
-   prefCount.textContent = prefInput.value.length;
-});
-function savePreferences() {
-   fetch('/api/plan-preferences', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ preferences: prefInput.value }),
-   }).then(function() { closeSettings(); });
-}
-</script>
+<\/script>
 </body>
 </html>`;
 

@@ -74,60 +74,133 @@ interface WrapOptions {
 }
 
 function wrapWithOverlay(html: string, opts: WrapOptions): string {
-   const currentSelected = !opts.currentVersion ? ' selected' : '';
-   const currentOption = `<option value="current"${currentSelected}>Current</option>`;
-
-   const versionOptionsWithSelected = opts.versions
-      .map((v) => {
+   const versionOptions = opts.versions.length > 0
+      ? opts.versions.map((v) => {
          const sel = (opts.currentVersion === String(v.version)) ? ' selected' : '';
          return `<option value="${v.version}"${sel}>v${v.version} — ${v.modifiedAt.slice(0, 19)}</option>`;
-      })
-      .join('');
-
-   const versionDropdown = opts.versions.length > 0
-      ? `<select id="af-version-select" onchange="if(this.value==='current')window.location=window.location.pathname;else window.location='?version='+this.value">${currentOption}${versionOptionsWithSelected}</select>`
+      }).join('')
       : '';
 
-   const submitButton = (opts.feedbackPending && !opts.readOnly)
-      ? '<button id="af-submit-btn" onclick="window.__afSubmitFeedback()">Submit Feedback</button>'
-      : '';
-
-   const messageBar = opts.feedbackMessage
-      ? `<div id="af-message">${escapeHtml(opts.feedbackMessage)}</div>`
-      : '';
-
-   const readOnlyBadge = opts.readOnly
-      ? '<span id="af-readonly-badge">Read-only</span>'
-      : '';
-
-   const historyToggle = !opts.readOnly
-      ? '<button id="af-history-toggle">Show stale notes</button>'
-      : '';
+   const currentSelected = !opts.currentVersion ? ' selected' : '';
+   const hasVersions = opts.versions.length > 0;
+   const feedbackPending = opts.feedbackPending && !opts.readOnly;
 
    return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Plan: ${escapeHtml(opts.planId)}</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"><\/script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.11/dist/cdn.min.js"><\/script>
+<script>
+(function(){
+   var saved = localStorage.getItem('af-theme');
+   if (saved) { document.documentElement.setAttribute('data-theme', saved); }
+   else if (window.matchMedia('(prefers-color-scheme: light)').matches) { document.documentElement.setAttribute('data-theme', 'light'); }
+})()
+<\/script>
 <style>${overlayCSS}</style>
 </head>
 <body>
-<div id="af-overlay-bar">
-   <span class="af-path">${escapeHtml(opts.filePath)}</span>
-   ${versionDropdown}
-   ${historyToggle}
-   ${readOnlyBadge}
-   ${messageBar}
+
+<!-- ── Overlay bar (navbar) ── -->
+<div id="af-overlay-bar" class="navbar bg-base-300 fixed top-0 left-0 right-0 z-[99999] min-h-0 h-9 px-3 gap-2 shadow-md font-mono text-xs">
+   <span class="text-base-content/40 truncate">${escapeHtml(opts.filePath)}</span>
+   ${hasVersions ? `
+   <select class="select select-xs select-bordered" onchange="if(this.value==='current')window.location=window.location.pathname;else window.location='?version='+this.value">
+      <option value="current"${currentSelected}>Current</option>
+      ${versionOptions}
+   </select>` : ''}
+   ${!opts.readOnly ? `
+   <button class="btn btn-xs btn-ghost font-mono" x-data x-on:click="$store.af.toggleStale()" x-text="$store.af.showStale ? 'Hide stale notes' : 'Show stale notes'"></button>` : ''}
+   ${opts.readOnly ? '<span class="badge badge-neutral badge-sm">Read-only</span>' : ''}
+   ${opts.feedbackMessage ? `<div class="badge badge-info badge-sm max-w-xs truncate">${escapeHtml(opts.feedbackMessage)}</div>` : ''}
+   <span x-data x-show="$store.af.submitted" x-cloak class="text-success font-bold">✓ Feedback submitted</span>
 </div>
+
+<!-- ── Plan content ── -->
 ${html}
-${submitButton}
+
+<!-- ── Annotation popup (modal-like, positioned absolutely) ── -->
+<div id="af-popup" x-data x-show="$store.af.popupVisible" x-cloak
+   class="card bg-base-200 border border-base-content/20 shadow-xl fixed z-[100000] min-w-72 max-w-sm p-4"
+   x-bind:style="'top:' + $store.af.popupTop + ';left:' + $store.af.popupLeft">
+   <p class="text-xs text-base-content/50 italic border-l-2 border-base-content/20 pl-2 mb-2 max-h-10 overflow-hidden"
+      x-text="$store.af.popupQuote"></p>
+   <textarea class="textarea textarea-bordered textarea-sm w-full min-h-16"
+      placeholder="Add your comment…"
+      x-model="$store.af.popupComment"
+      x-ref="popupTextarea"></textarea>
+   <div class="flex gap-2 mt-2 justify-end">
+      <button class="btn btn-sm btn-error" x-show="$store.af.popupIdx !== null"
+         x-on:click="$store.af.deleteFromPopup()">Delete</button>
+      <button class="btn btn-sm btn-ghost"
+         x-on:click="$store.af.cancelPopup()">Cancel</button>
+      <button class="btn btn-sm btn-success"
+         x-on:click="$store.af.savePopup()">Save</button>
+   </div>
+</div>
+
+<!-- ── Sidebar (drawer from right) ── -->
+<div id="af-sidebar" x-data x-show="$store.af.sidebarOpen" x-cloak
+   x-transition:enter="transition ease-out duration-200"
+   x-transition:enter-start="translate-x-full"
+   x-transition:enter-end="translate-x-0"
+   x-transition:leave="transition ease-in duration-150"
+   x-transition:leave-start="translate-x-0"
+   x-transition:leave-end="translate-x-full"
+   class="fixed top-0 right-0 w-80 h-screen z-[99998] bg-base-200/80 backdrop-blur-xl border-l border-base-content/10 overflow-y-auto pt-9 min-w-60 max-w-xl">
+   <div class="flex items-center justify-between px-4 py-3 border-b border-base-content/10">
+      <span class="font-semibold text-sm">Comments
+         <span class="badge badge-primary badge-sm ml-1" x-text="$store.af.activeAnnotations.length"></span>
+      </span>
+   </div>
+   <template x-for="a in $store.af.orderedAnnotations" :key="$store.af.realIdx(a)">
+      <div class="af-sb-card border-b border-base-content/10 px-4 py-3" x-bind:data-idx="$store.af.realIdx(a)">
+         <div class="flex items-start justify-between gap-2 mb-1">
+            <div x-show="a.quote" class="text-xs text-base-content/50 italic border-l-2 border-base-content/20 pl-2 max-h-9 overflow-hidden flex-1 cursor-pointer hover:text-base-content/70 hover:border-primary"
+               x-on:click="$store.af.scrollToHighlight($store.af.realIdx(a))"
+               x-text="'&quot;' + a.quote.slice(0, 120) + (a.quote.length > 120 ? '…' : '') + '&quot;'"></div>
+            <div x-show="!a.quote" class="text-xs text-primary italic border-l-2 border-primary pl-2">Comment</div>
+            ${!opts.readOnly ? `
+            <button class="btn btn-xs btn-ghost text-error opacity-60 hover:opacity-100"
+               x-on:click="$store.af.deleteAnnotation($store.af.realIdx(a))">✕</button>` : ''}
+         </div>
+         <textarea class="textarea textarea-bordered textarea-sm w-full min-h-8 resize-none overflow-hidden leading-snug"
+            ${opts.readOnly ? 'readonly' : ''}
+            x-bind:data-idx="$store.af.realIdx(a)"
+            x-text="a.comment"
+            x-on:blur="$store.af.updateComment($store.af.realIdx(a), $el.value)"
+            x-on:input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'"
+            x-init="$nextTick(() => { $el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px' })"></textarea>
+      </div>
+   </template>
+</div>
+
+<!-- ── FABs ── -->
+<button x-data class="btn btn-circle btn-sm bg-base-300 border-base-content/20 shadow-lg fixed top-10 right-4 z-[99999] text-lg"
+   x-on:click="$store.af.sidebarOpen = !$store.af.sidebarOpen"
+   x-text="$store.af.sidebarOpen ? '→' : '☰'"
+   title="Toggle comments sidebar"></button>
+
+${!opts.readOnly ? `
+<button x-data class="btn btn-circle btn-primary shadow-lg fixed bottom-6 right-6 z-[99999] text-2xl font-light"
+   x-on:click="$store.af.addGeneralComment()"
+   title="Add general comment">+</button>` : ''}
+
+${feedbackPending ? `
+<button x-data x-show="!$store.af.submitted" class="btn btn-success shadow-lg fixed bottom-20 right-6 z-[99999]"
+   x-on:click="$store.af.submitFeedback()">Submit Feedback</button>` : ''}
+
 <script>
 window.__afPlanId = ${JSON.stringify(opts.planId)};
 window.__afContentHash = ${JSON.stringify(opts.hash)};
 window.__afReadOnly = ${opts.readOnly};
-</script>
-<script>${overlayJS}</script>
+<\/script>
+<script>${overlayJS}<\/script>
 </body>
 </html>`;
 }

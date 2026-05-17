@@ -1,0 +1,369 @@
+[
+   {
+      "quote": "Should we default to dark or light theme?",
+      "comment": "Toggle via settings.",
+      "anchors": [
+         {
+            "xpath": "/html/body/div[4]/div[1]/p[1]/strong[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 41
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:24:59.917Z"
+   },
+   {
+      "quote": "Pro: create_plan only needs to emit a <body> fragment — the server wraps it.",
+      "comment": "This seems like a good thing because it uses less tokens, however it's important to note that the resulting html plan file should be self-contained. In other words, it can be opened on it's own and served with the overlay tool. Either way it works and has the needed libraries loaded.",
+      "anchors": [
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/strong[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 4
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 1
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/code[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 11
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/text()[2]",
+            "startOffset": 0,
+            "endOffset": 22
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/code[2]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 6
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/text()[3]",
+            "startOffset": 0,
+            "endOffset": 32
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/text()[3]",
+            "startOffset": 0,
+            "endOffset": 4
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:26:34.899Z"
+   },
+   {
+      "quote": "Pro: create_plan only needs to emit a <body> fragment — the server wraps it.",
+      "comment": "This seems like a good thing because it uses less tokens, however it's important to note that the resulting html plan file should be self-contained. In other words, it can be opened on it's own and served with the overlay tool. Either way it works and has the needed libraries loaded.",
+      "anchors": [
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/strong[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 4
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 1
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/code[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 11
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/text()[2]",
+            "startOffset": 0,
+            "endOffset": 22
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/code[2]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 6
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/li[2]/text()[3]",
+            "startOffset": 0,
+            "endOffset": 32
+         },
+         {
+            "xpath": "/html/body/div[5]/ul[1]/text()[3]",
+            "startOffset": 0,
+            "endOffset": 4
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:27:01.058Z"
+   },
+   {
+      "quote": "Con: More setup. User must know what CDN tags to paste. Model might not know all libraries.",
+      "comment": "This is solved by having a default. I say let's go with this option. It's a simple text input that is a set of html header tags which will include the libraries.\n\nThe model receives the list as inputs and tells it \"these libraries will automatically be included, use them.\"\n\nIf the box is empty, it doesn't include any of that extra prompt. But if it does' it would be included in ADDITION to the system prompt we already have.",
+      "anchors": [
+         {
+            "xpath": "/html/body/div[6]/ul[1]/li[2]/strong[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 4
+         },
+         {
+            "xpath": "/html/body/div[6]/ul[1]/li[2]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 87
+         },
+         {
+            "xpath": "/html/body/div[6]/ul[1]/text()[3]",
+            "startOffset": 0,
+            "endOffset": 1
+         },
+         {
+            "xpath": "/html/body/div[6]/text()[4]",
+            "startOffset": 0,
+            "endOffset": 1
+         },
+         {
+            "xpath": "/html/body/text()[28]",
+            "startOffset": 0,
+            "endOffset": 2
+         },
+         {
+            "xpath": "/html/body/div[7]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 1
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:28:30.768Z"
+   },
+   {
+      "quote": "Key change to create_plan: The tool description would say \"Writes body-only HTML. The server wraps it with <html>, <head>, CDN imports, and the overlay. Do NOT include <html>, <head>, or <body> tags.\"\n\nKey change to init_plan: Response includes availableLibraries listing Tailwind CSS, daisyUI component classes, and Alpine.js directives with brief usage hints, plus user preferences.",
+      "comment": "This all looks great, exactly!",
+      "anchors": [
+         {
+            "xpath": "/html/body/p[5]/strong[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 14
+         },
+         {
+            "xpath": "/html/body/p[5]/strong[1]/code[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 11
+         },
+         {
+            "xpath": "/html/body/p[5]/strong[1]/text()[2]",
+            "startOffset": 0,
+            "endOffset": 1
+         },
+         {
+            "xpath": "/html/body/p[5]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 32
+         },
+         {
+            "xpath": "/html/body/p[5]/em[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 142
+         },
+         {
+            "xpath": "/html/body/text()[33]",
+            "startOffset": 0,
+            "endOffset": 2
+         },
+         {
+            "xpath": "/html/body/p[6]/strong[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 14
+         },
+         {
+            "xpath": "/html/body/p[6]/strong[1]/code[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 9
+         },
+         {
+            "xpath": "/html/body/p[6]/strong[1]/text()[2]",
+            "startOffset": 0,
+            "endOffset": 1
+         },
+         {
+            "xpath": "/html/body/p[6]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 19
+         },
+         {
+            "xpath": "/html/body/p[6]/code[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 18
+         },
+         {
+            "xpath": "/html/body/p[6]/text()[2]",
+            "startOffset": 0,
+            "endOffset": 121
+         },
+         {
+            "xpath": "/html/body/text()[34]",
+            "startOffset": 0,
+            "endOffset": 2
+         },
+         {
+            "xpath": "/html/body/text()[35]",
+            "startOffset": 0,
+            "endOffset": 1
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:31:41.006Z"
+   },
+   {
+      "quote": "Requires WASM SIMD",
+      "comment": "What does this mean? Depending on your answer, it sounds like all modern browsers support it.",
+      "anchors": [
+         {
+            "xpath": "/html/body/table[1]/tbody[1]/tr[3]/td[2]/text()[1]",
+            "startOffset": 47,
+            "endOffset": 65
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:32:12.253Z"
+   },
+   {
+      "quote": "Library",
+      "comment": "The library you linked only has 8 stars on GitHub. I don't trust it. Shouldn't there be a popular version? Also, it's been years since whisper was released. Is there a better (faster/more accurate) alternative? Basically I require a LOCAL ONLY STT model that runs in browser and can run on cpu.",
+      "anchors": [
+         {
+            "xpath": "/html/body/table[1]/tbody[1]/tr[2]/td[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 7
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:34:40.541Z"
+   },
+   {
+      "quote": "Preferred Whisper loading approach?",
+      "comment": "Now that I think about it, maybe wwe don't need to run it in browser. I don't see us moving away from a server since the server needs to run locally to provide mcp for dev anyways. Therefore, can we just use whisper directly on the backend and stream the audio? Would that be easier? Is it available officially in node or would we need a python bridge?",
+      "anchors": [
+         {
+            "xpath": "/html/body/div[12]/div[2]/p[1]/strong[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 35
+         },
+         {
+            "xpath": "/html/body/div[12]/div[2]/text()[2]",
+            "startOffset": 0,
+            "endOffset": 7
+         }
+      ],
+      "contentHash": "23f8631ca8b1c487",
+      "createdAt": "2026-05-17T19:39:08.477Z"
+   },
+   {
+      "quote": "injected by server at serve-time",
+      "comment": "Not quite right. I mean it's fine if we inject it at serve time, but only if it's not injected by the plan itself. Remember the plan files are self-contained plans. They can be opened by themselves and will have tailwind, etc... in their own head tags. So really it's injected at write time. However, making our overlay dependent on what the page included is also not great, so should we do some de-duping? Or should we use iframes to show plans as independent? Or something else? \n\nThe reason plans need to be self-contained is because they may be committed as files and shared with team members who don't use this plan tool.",
+      "anchors": [
+         {
+            "xpath": "/html/body/h3[1]/text()[1]",
+            "startOffset": 10,
+            "endOffset": 42
+         }
+      ],
+      "contentHash": "de00eb4e0af2b6dd",
+      "createdAt": "2026-05-17T19:46:08.180Z"
+   },
+   {
+      "quote": "Sidebar → daisyUI Drawer",
+      "comment": "I see a lot of these ascii diagrams. I'd prefer we use a library of some sort to generate these diagrams. In fact, maybe even an iframe to allow including custom libraries within (according to the project we're building. Eg; if user is building bootstrap page, the iframe may include bootstrap and show the user what a button popup would look like for feedback. But maybe that's too complex. The point is though: we have web tools to create diagrams, we should investigate using them instead of ascii which is a poor representation. Research if there are any SIMPLE and EASY diagram tools for web that AI models are particularly good at using and are not too complex.",
+      "anchors": [
+         {
+            "xpath": "/html/body/h3[3]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 24
+         },
+         {
+            "xpath": "/html/body/text()[16]",
+            "startOffset": 0,
+            "endOffset": 1
+         }
+      ],
+      "contentHash": "de00eb4e0af2b6dd",
+      "createdAt": "2026-05-17T19:48:07.067Z"
+   },
+   {
+      "quote": "Library",
+      "comment": "moonshine seems promising. Let's go with moonshine-js.",
+      "anchors": [
+         {
+            "xpath": "/html/body/table[1]/tbody[1]/tr[2]/td[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 7
+         }
+      ],
+      "contentHash": "de00eb4e0af2b6dd",
+      "createdAt": "2026-05-17T19:52:03.120Z"
+   },
+   {
+      "quote": "User flow",
+      "comment": "If user toggles/pushes talk button before selecting something, it creates a general comment on sidebar.",
+      "anchors": [
+         {
+            "xpath": "/html/body/h3[9]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 9
+         },
+         {
+            "xpath": "/html/body/text()[42]",
+            "startOffset": 0,
+            "endOffset": 1
+         }
+      ],
+      "contentHash": "de00eb4e0af2b6dd",
+      "createdAt": "2026-05-17T19:52:39.585Z"
+   },
+   {
+      "quote": "This avoids duplication issues — the serve-time wrapper is the single source of <head> tags when viewed through the tool, but the on-disk file works standalone too.",
+      "comment": "The problem with this is if you open an old plan after changing which libraries you use. So tailwind should always be included at runtime when using the main ai-feedback tool (whether it's configured for plans or not) because that's what will drive the overlay either way. Besides that, if the header tags are different on the included plan, it's tags are also included. Is that a good idea? Is there potential for bugs? Would it be a better design if we kept the overlay self-contained and made the plan it's own iframe and only communicated the theme setting and annotations or something like that? Maybe the injected thing is actually the overlay not the reverse?",
+      "anchors": [
+         {
+            "xpath": "/html/body/p[11]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 80
+         },
+         {
+            "xpath": "/html/body/p[11]/code[1]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 6
+         },
+         {
+            "xpath": "/html/body/p[11]/text()[2]",
+            "startOffset": 0,
+            "endOffset": 78
+         },
+         {
+            "xpath": "/html/body/text()[42]",
+            "startOffset": 0,
+            "endOffset": 2
+         }
+      ],
+      "contentHash": "c19d44b46e32723e",
+      "createdAt": "2026-05-17T20:01:34.031Z"
+   },
+   {
+      "quote": "Diagrams in plans — Mermaid.js",
+      "comment": "This is part of the default included tags. Also, enable features like clickable links in mermaid diagrams.",
+      "anchors": [
+         {
+            "xpath": "/html/body/h3[3]/text()[1]",
+            "startOffset": 0,
+            "endOffset": 30
+         },
+         {
+            "xpath": "/html/body/text()[16]",
+            "startOffset": 0,
+            "endOffset": 1
+         }
+      ],
+      "contentHash": "e328a05aed84575c",
+      "createdAt": "2026-05-17T20:06:09.460Z"
+   }
+]

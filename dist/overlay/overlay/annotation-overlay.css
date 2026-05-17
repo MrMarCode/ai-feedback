@@ -1,0 +1,36 @@
+/* Annotation overlay — injected at serve-time */
+/* Only styles that can't be expressed via Tailwind/daisyUI utilities */
+
+body { padding-top: 2.25rem; }
+
+/* Highlight overlay container */
+#af-highlight-container {
+   position: absolute; top: 0; left: 0; width: 0; height: 0;
+   pointer-events: none; z-index: 1;
+}
+
+/* Highlights (positioned overlay divs) */
+.af-highlight {
+   position: absolute; background: rgba(255, 230, 0, 0.25);
+   border-radius: 2px; cursor: pointer; pointer-events: auto;
+}
+.af-highlight:hover { background: rgba(255, 230, 0, 0.45); }
+.af-highlight.af-stale { background: rgba(150, 150, 150, 0.12); display: none; }
+.af-highlight.af-stale.af-show-stale { display: block; }
+.af-highlight-temp { background: rgba(255, 230, 0, 0.2); pointer-events: none; }
+
+@keyframes af-flash-anim {
+   0%, 100% { background: rgba(255, 230, 0, 0.25); }
+   50% { background: rgba(255, 230, 0, 0.6); }
+}
+.af-highlight.af-flash { animation: af-flash-anim 0.4s ease 3; }
+
+@keyframes af-card-flash {
+   0%, 100% { background: transparent; }
+   50% { background: oklch(var(--p) / 0.15); }
+}
+.af-card-flash { animation: af-card-flash 0.4s ease 3; }
+
+/* Sidebar resize handle */
+#af-sidebar { resize: horizontal; direction: rtl; }
+#af-sidebar > * { direction: ltr; }
