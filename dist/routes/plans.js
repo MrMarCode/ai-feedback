@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
 import { readPlan, listVersions, getPlanFilePath } from '../storage/plan-store.js';
 import { contentHash } from '../storage/content-hash.js';
 import { isPending, getPendingMessage, allPending } from '../feedback/pending.js';
-import { allWorkspaces } from '../storage/workspace-registry.js';
+import { allWorkspaces, lookupWorkspace } from '../storage/workspace-registry.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const overlayDir = join(__dirname, '..', 'overlay');
 const overlayCSS = readFileSync(join(overlayDir, 'annotation-overlay.css'), 'utf-8');
@@ -36,15 +36,40 @@ router.get('/plans/:planId', async (req, res) => {
         const feedbackPending = isPending(planId);
         const feedbackMessage = getPendingMessage(planId);
         const hash = contentHash(html);
+        let previousHtml = null;
+        const dir = dirname(filePath);
+        if (versionParam && versions.length > 0) {
+            const vNum = parseInt(versionParam, 10);
+            const prevVersion = versions.find(function (v) { return v.version === vNum - 1; });
+            if (prevVersion) {
+                const prevFile = join(dir, `${planId}.v${prevVersion.version}.html`);
+                try {
+                    previousHtml = await readFile(prevFile, 'utf-8');
+                }
+                catch { }
+            }
+        }
+        else if (!versionParam && versions.length > 0) {
+            const latestVersion = versions[versions.length - 1];
+            const prevFile = join(dir, `${planId}.v${latestVersion.version}.html`);
+            try {
+                previousHtml = await readFile(prevFile, 'utf-8');
+            }
+            catch { }
+        }
+        const wsPath = await lookupWorkspace(planId);
+        const workspaceName = wsPath ? basename(wsPath) : planId;
         const wrapped = wrapWithOverlay(html, {
             planId,
             filePath,
+            workspaceName,
             versions,
             feedbackPending,
             feedbackMessage,
             readOnly: !!versionParam,
             hash,
             currentVersion: versionParam || null,
+            previousHtml,
         });
         res.type('html').send(wrapped);
     }
@@ -80,13 +105,16 @@ function wrapWithOverlay(html, opts) {
    else if (window.matchMedia('(prefers-color-scheme: light)').matches) { document.documentElement.setAttribute('data-theme', 'light'); }
 })()
 <\/script>
+<style>[x-cloak] { display: none !important; }</style>
 <style>${overlayCSS}</style>
 </head>
 <body>
 
 <!-- ── Overlay bar (navbar) ── -->
 <div id="af-overlay-bar" class="navbar bg-base-300 fixed top-0 left-0 right-0 z-[99999] min-h-0 h-9 px-3 gap-2 shadow-md font-mono text-xs">
-   <span class="text-base-content/40 truncate">${escapeHtml(opts.filePath)}</span>
+   <span class="text-base-content/60">${escapeHtml(opts.workspaceName)}</span>
+   <span class="text-base-content/30">›</span>
+   <span class="text-base-content/80">${escapeHtml(opts.planId)}</span>
    ${hasVersions ? `
    <select class="select select-xs select-bordered" onchange="if(this.value==='current')window.location=window.location.pathname;else window.location='?version='+this.value">
       <option value="current"${currentSelected}>Current</option>
@@ -130,7 +158,7 @@ ${html}
    x-transition:leave="transition ease-in duration-150"
    x-transition:leave-start="translate-x-0"
    x-transition:leave-end="translate-x-full"
-   class="fixed top-0 right-0 w-80 h-screen z-[99998] bg-base-200/80 backdrop-blur-xl border-l border-base-content/10 overflow-y-auto pt-9 min-w-60 max-w-xl">
+   class="fixed top-0 right-0 w-80 h-screen z-[99998] bg-base-200/80 backdrop-blur-xl border-l border-base-content/10 overflow-y-auto pt-10 min-w-60 max-w-xl">
    <div class="flex items-center justify-between px-4 py-3 border-b border-base-content/10">
       <span class="font-semibold text-sm">Comments
          <span class="badge badge-primary badge-sm ml-1" x-text="$store.af.activeAnnotations.length"></span>
@@ -173,10 +201,23 @@ ${feedbackPending ? `
 <button x-data x-show="!$store.af.submitted" class="btn btn-success shadow-lg fixed bottom-20 right-6 z-[99999]"
    x-on:click="$store.af.submitFeedback()">Submit Feedback</button>` : ''}
 
+${opts.previousHtml !== null ? `
+<!-- ── Diff navigation FABs ── -->
+<div x-data="afDiff" x-cloak
+   x-on:keydown.left.window="if (!['INPUT','TEXTAREA','SELECT'].includes($event.target.tagName)) goToPrev()"
+   x-on:keydown.right.window="if (!['INPUT','TEXTAREA','SELECT'].includes($event.target.tagName)) goToNext()">
+   <div x-show="clusters.length > 0" class="fixed bottom-6 left-6 z-[99999] flex flex-col items-center gap-1.5">
+      <span class="text-xs text-base-content/50" x-text="clusters.length + ' changed'"></span>
+      <button class="btn btn-circle btn-sm bg-base-300 border-base-content/20 shadow-lg" x-on:click="goToPrev()" title="Previous change (←)">↑</button>
+      <button class="btn btn-circle btn-sm bg-base-300 border-base-content/20 shadow-lg" x-on:click="goToNext()" title="Next change (→)">↓</button>
+   </div>
+</div>` : ''}
+
 <script>
 window.__afPlanId = ${JSON.stringify(opts.planId)};
 window.__afContentHash = ${JSON.stringify(opts.hash)};
 window.__afReadOnly = ${opts.readOnly};
+${opts.previousHtml !== null ? `window.__afPrevHtml = ${JSON.stringify(opts.previousHtml)};` : ''}
 <\/script>
 <script>${overlayJS}<\/script>
 </body>

@@ -108,6 +108,7 @@ router.get('/dashboard', async (_req, res) => {
    else if (window.matchMedia('(prefers-color-scheme: light)').matches) { document.documentElement.setAttribute('data-theme', 'light'); }
 })()
 <\/script>
+<style>[x-cloak] { display: none !important; }</style>
 </head>
 <body class="bg-base-100 text-base-content p-6 max-w-3xl mx-auto">
 
@@ -123,26 +124,24 @@ ${workspacePaths.length === 0
         : workspaceCards}
 
 <!-- ── Settings modal ── -->
-<div x-data="{ open: false, prefs: ${JSON.stringify(escapeHtml(config.planPreferences))}, count: ${config.planPreferences.length} }"
-   x-on:open-settings.window="open = true; prefs = $refs.prefArea ? $refs.prefArea.value : prefs" x-cloak>
-   <div x-show="open" class="fixed inset-0 bg-black/60 z-[10000] flex items-center justify-center" x-on:click.self="open = false"
-      x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-      x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-      <div class="card bg-base-200 border border-base-content/10 p-6 w-[480px] max-w-[90vw] shadow-2xl">
-         <h2 class="text-base font-semibold mb-4">⚙ Settings</h2>
-         <label class="label text-xs text-base-content/50 mb-1">Plan Preferences (included in init_plan response, max 500 chars)</label>
-         <textarea x-ref="prefArea" class="textarea textarea-bordered w-full min-h-20 text-sm"
-            maxlength="500" x-model="prefs"
-            x-on:input="count = prefs.length"
-            placeholder="e.g. Use dark theme with purple accents. Keep plans concise. Include architecture diagrams..."></textarea>
-         <div class="text-xs text-base-content/40 text-right mt-1"><span x-text="count"></span>/500</div>
-         <div class="flex gap-2 mt-4 justify-end">
-            <button class="btn btn-sm btn-ghost" x-on:click="open = false">Cancel</button>
-            <button class="btn btn-sm btn-primary" x-on:click="fetch('/api/plan-preferences', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preferences: prefs }) }).then(() => open = false)">Save</button>
-         </div>
+<dialog id="settings-modal" class="modal"
+   x-data="{ prefs: ${JSON.stringify(config.planPreferences)}, count: ${config.planPreferences.length} }"
+   x-on:open-settings.window="$el.showModal()">
+   <div class="modal-box">
+      <h2 class="text-base font-semibold mb-4">⚙ Settings</h2>
+      <label class="label text-xs text-base-content/50 mb-1">Plan Preferences (included in init_plan response, max 500 chars)</label>
+      <textarea class="textarea textarea-bordered w-full min-h-20 text-sm"
+         maxlength="500" x-model="prefs"
+         x-on:input="count = prefs.length"
+         placeholder="e.g. Use dark theme with purple accents. Keep plans concise. Include architecture diagrams..."></textarea>
+      <div class="text-xs text-base-content/40 text-right mt-1"><span x-text="count"></span>/500</div>
+      <div class="modal-action">
+         <button class="btn btn-sm btn-ghost" x-on:click="$el.closest('dialog').close()">Cancel</button>
+         <button class="btn btn-sm btn-primary" x-on:click="fetch('/api/plan-preferences', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preferences: prefs }) }).then(() => $el.closest('dialog').close())">Save</button>
       </div>
    </div>
-</div>
+   <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
 
 <script>
 function editWsName(encodedPath) {
