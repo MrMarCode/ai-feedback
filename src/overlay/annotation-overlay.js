@@ -561,7 +561,7 @@
       btn.addEventListener('click', () => {
          showStale = !showStale;
          btn.classList.toggle('active', showStale);
-         btn.textContent = showStale ? 'Hide stale' : 'Show stale';
+         btn.textContent = showStale ? 'Hide stale notes' : 'Show stale notes';
          document.querySelectorAll('.af-highlight.af-stale').forEach(el => {
             el.classList.toggle('af-show-stale', showStale);
          });

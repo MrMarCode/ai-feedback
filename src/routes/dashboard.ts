@@ -31,9 +31,11 @@ router.get('/dashboard', async (_req, res) => {
    const pendingIds = allPending();
    const config = await getDashboardConfig();
 
+   const hiddenSet = new Set(config.hiddenWorkspaces || []);
    const byWorkspace: Record<string, PlanInfo[]> = {};
 
    for (const [planId, wsPath] of Object.entries(workspaces)) {
+      if (hiddenSet.has(wsPath)) continue;
       if (!byWorkspace[wsPath]) byWorkspace[wsPath] = [];
 
       let exists = false;
@@ -168,7 +170,6 @@ h1 .dot { width:8px; height:8px; border-radius:50%; background:var(--green); }
 ${workspacePaths.length === 0
    ? '<div class="empty">No workspaces registered yet.<br>Use <code>create_plan</code> to get started.</div>'
    : workspaceCards}
-<p class="refresh-note">Auto-refreshes every 5s</p>
 
 <div class="modal-bg" id="settings-modal">
    <div class="modal">
@@ -197,7 +198,7 @@ function editWsName(encodedPath) {
    }
 }
 function removeWs(encodedPath) {
-   if (confirm('Remove this workspace from the dashboard? (No files will be deleted)')) {
+   if (confirm('Hide this workspace from the dashboard? (no files are deleted)')) {
       fetch('/api/workspaces/' + encodedPath, { method: 'DELETE' })
          .then(function() { location.reload(); });
    }
@@ -220,7 +221,6 @@ function savePreferences() {
       body: JSON.stringify({ preferences: prefInput.value }),
    }).then(function() { closeSettings(); });
 }
-setTimeout(function() { location.reload(); }, 5000);
 </script>
 </body>
 </html>`;

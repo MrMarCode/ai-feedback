@@ -8,11 +8,13 @@ const CONFIG_PATH = join(CONFIG_DIR, 'dashboard-config.json');
 interface DashboardConfig {
    displayNames: Record<string, string>;
    planPreferences: string;
+   hiddenWorkspaces: string[];
 }
 
 const DEFAULT_CONFIG: DashboardConfig = {
    displayNames: {},
    planPreferences: '',
+   hiddenWorkspaces: [],
 };
 
 let cache: DashboardConfig | null = null;
@@ -63,4 +65,20 @@ export async function setPlanPreferences(preferences: string): Promise<void> {
 export async function getPlanPreferences(): Promise<string> {
    const config = await load();
    return config.planPreferences;
+}
+
+export async function hideWorkspace(workspacePath: string): Promise<void> {
+   const config = await load();
+   if (!config.hiddenWorkspaces.includes(workspacePath)) {
+      config.hiddenWorkspaces.push(workspacePath);
+   }
+   cache = config;
+   await persist(config);
+}
+
+export async function unhideWorkspace(workspacePath: string): Promise<void> {
+   const config = await load();
+   config.hiddenWorkspaces = config.hiddenWorkspaces.filter(p => p !== workspacePath);
+   cache = config;
+   await persist(config);
 }

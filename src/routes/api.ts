@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { removeWorkspacePath } from '../storage/workspace-registry.js';
 import {
    getDashboardConfig,
    setDisplayName,
    removeDisplayName,
    setPlanPreferences,
+   hideWorkspace,
 } from '../storage/dashboard-config.js';
 
 const router = Router();
@@ -29,8 +29,7 @@ router.put('/api/workspaces/:encodedPath/name', async (req, res) => {
 
 router.delete('/api/workspaces/:encodedPath', async (req, res) => {
    const workspacePath = decodeURIComponent(req.params.encodedPath);
-   await removeWorkspacePath(workspacePath);
-   await removeDisplayName(workspacePath);
+   await hideWorkspace(workspacePath);
    res.json({ ok: true });
 });
 

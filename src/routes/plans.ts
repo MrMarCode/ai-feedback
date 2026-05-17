@@ -101,7 +101,7 @@ function wrapWithOverlay(html: string, opts: WrapOptions): string {
       : '';
 
    const historyToggle = !opts.readOnly
-      ? '<button id="af-history-toggle">Show stale</button>'
+      ? '<button id="af-history-toggle">Show stale notes</button>'
       : '';
 
    return `<!DOCTYPE html>
