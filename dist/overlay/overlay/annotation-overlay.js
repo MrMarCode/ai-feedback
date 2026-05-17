@@ -463,14 +463,50 @@
 
       // ── Diff navigation ────
       var DIFF_CLUSTER_GAP = 24;
+      var BLOCK_TAGS = [
+         'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+         'LI', 'TR', 'PRE', 'BLOCKQUOTE',
+         'DT', 'DD', 'FIGCAPTION', 'SUMMARY', 'DETAILS',
+      ];
+      var OVERLAY_IGNORE = '#af-overlay-bar, #af-popup, #af-sidebar, [x-data="afDiff"]';
+
+      function collectBlocks(root) {
+         var results = [];
+         var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
+            acceptNode: function(node) {
+               return BLOCK_TAGS.indexOf(node.tagName) !== -1
+                  ? NodeFilter.FILTER_ACCEPT
+                  : NodeFilter.FILTER_SKIP;
+            },
+         });
+         while (walker.nextNode()) results.push(walker.currentNode);
+         return results;
+      }
+
+      function buildClusters(elements) {
+         if (elements.length === 0) return [];
+         var clusters = [];
+         var group = [elements[0]];
+         for (var i = 1; i < elements.length; i++) {
+            var prevBottom = elements[i - 1].getBoundingClientRect().bottom;
+            var curTop = elements[i].getBoundingClientRect().top;
+            if (curTop - prevBottom <= DIFF_CLUSTER_GAP) {
+               group.push(elements[i]);
+            } else {
+               clusters.push(group);
+               group = [elements[i]];
+            }
+         }
+         clusters.push(group);
+         return clusters;
+      }
 
       Alpine.data('afDiff', function() {
          return {
             changedEls: [],
             clusters: [],
             currentIdx: -1,
-            _overlays: [],
-            _glowTimeout: null,
+            _glowTimer: null,
 
             init: function() {
                var self = this;
@@ -480,139 +516,50 @@
             _computeDiff: function() {
                var prevHtml = window.__afPrevHtml;
                if (!prevHtml) return;
-
                var self = this;
-               var parser = new DOMParser();
-               var prevDoc = parser.parseFromString(prevHtml, 'text/html');
-               var prevBlocks = self._collectBlocks(prevDoc.body);
-               var prevTexts = prevBlocks.map(function(el) {
+
+               var prevDoc = new DOMParser().parseFromString(prevHtml, 'text/html');
+               var prevTexts = collectBlocks(prevDoc.body).map(function(el) {
                   return el.textContent.trim();
                });
 
-               var currentBlocks = self._collectBlocks(document.body);
                var changed = [];
-
-               currentBlocks.forEach(function(el) {
-                  if (el.closest('#af-overlay-bar, #af-popup, #af-sidebar, [x-data="afDiff"]')) return;
+               collectBlocks(document.body).forEach(function(el) {
+                  if (el.closest(OVERLAY_IGNORE)) return;
                   var text = el.textContent.trim();
-                  if (!text) return;
-                  if (prevTexts.indexOf(text) === -1) {
+                  if (text && prevTexts.indexOf(text) === -1) {
+                     el.classList.add('af-changed');
                      changed.push(el);
                   }
                });
 
                self.changedEls = changed;
-               self.clusters = self._buildClusters(changed);
-               self._drawPersistentMarkers();
-            },
-
-            _collectBlocks: function(root) {
-               var BLOCK_TAGS = [
-                  'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-                  'LI', 'TR', 'PRE', 'BLOCKQUOTE',
-                  'DT', 'DD', 'FIGCAPTION', 'SUMMARY', 'DETAILS',
-               ];
-               var results = [];
-               var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
-                  acceptNode: function(node) {
-                     if (BLOCK_TAGS.indexOf(node.tagName) !== -1) return NodeFilter.FILTER_ACCEPT;
-                     return NodeFilter.FILTER_SKIP;
-                  },
-               });
-               while (walker.nextNode()) results.push(walker.currentNode);
-               return results;
-            },
-
-            _buildClusters: function(elements) {
-               if (elements.length === 0) return [];
-               var clusters = [];
-               var current = [elements[0]];
-
-               for (var i = 1; i < elements.length; i++) {
-                  var prevRect = elements[i - 1].getBoundingClientRect();
-                  var curRect = elements[i].getBoundingClientRect();
-                  if (curRect.top - (prevRect.top + prevRect.height) <= DIFF_CLUSTER_GAP) {
-                     current.push(elements[i]);
-                  } else {
-                     clusters.push(current);
-                     current = [elements[i]];
-                  }
-               }
-               clusters.push(current);
-               return clusters;
-            },
-
-            _clusterRect: function(cluster) {
-               var scrollX = window.scrollX;
-               var scrollY = window.scrollY;
-               var top = Infinity;
-               var left = Infinity;
-               var bottom = 0;
-               var right = 0;
-               cluster.forEach(function(el) {
-                  var r = el.getBoundingClientRect();
-                  if (r.top + scrollY < top) top = r.top + scrollY;
-                  if (r.left + scrollX < left) left = r.left + scrollX;
-                  if (r.bottom + scrollY > bottom) bottom = r.bottom + scrollY;
-                  if (r.right + scrollX > right) right = r.right + scrollX;
-               });
-               return { top: top, left: left, width: right - left, height: bottom - top };
-            },
-
-            _drawPersistentMarkers: function() {
-               var self = this;
-               var container = document.getElementById('af-highlight-container');
-               if (!container) return;
-
-               self.clusters.forEach(function(cluster) {
-                  var rect = self._clusterRect(cluster);
-                  var marker = document.createElement('div');
-                  marker.className = 'af-diff-marker';
-                  marker.style.cssText = 'position:absolute;top:' + (rect.top - 2) + 'px;left:' + (rect.left - 6) + 'px;width:3px;height:' + (rect.height + 4) + 'px;';
-                  container.appendChild(marker);
-               });
-            },
-
-            _showGlow: function(clusterIdx) {
-               var self = this;
-               self._clearGlow();
-               var cluster = self.clusters[clusterIdx];
-               if (!cluster) return;
-
-               var container = document.getElementById('af-highlight-container');
-               if (!container) return;
-               var rect = self._clusterRect(cluster);
-               var glow = document.createElement('div');
-               glow.className = 'af-diff-glow af-diff-glow-in';
-               glow.style.cssText = 'position:absolute;pointer-events:auto;top:' + (rect.top - 4) + 'px;left:' + (rect.left - 8) + 'px;width:' + (rect.width + 16) + 'px;height:' + (rect.height + 8) + 'px;';
-               container.appendChild(glow);
-               self._overlays.push(glow);
-
-               function startFadeOut() {
-                  glow.classList.remove('af-diff-glow-in');
-                  glow.classList.add('af-diff-glow-out');
-                  self._glowTimeout = setTimeout(function() {
-                     if (glow.parentNode) glow.parentNode.removeChild(glow);
-                     var idx = self._overlays.indexOf(glow);
-                     if (idx !== -1) self._overlays.splice(idx, 1);
-                  }, 3500);
-               }
-
-               glow.addEventListener('mouseenter', function() {
-                  if (self._glowTimeout) clearTimeout(self._glowTimeout);
-                  startFadeOut();
-               });
-
-               self._glowTimeout = setTimeout(startFadeOut, 8000);
+               self.clusters = buildClusters(changed);
             },
 
             _clearGlow: function() {
-               var self = this;
-               if (self._glowTimeout) clearTimeout(self._glowTimeout);
-               self._overlays.forEach(function(el) {
-                  if (el.parentNode) el.parentNode.removeChild(el);
+               if (this._glowTimer) {
+                  clearTimeout(this._glowTimer);
+                  this._glowTimer = null;
+               }
+               this.changedEls.forEach(function(el) {
+                  el.classList.remove('af-glow');
                });
-               self._overlays = [];
+            },
+
+            _applyGlow: function(cluster) {
+               var self = this;
+               self._clearGlow();
+               cluster.forEach(function(el) {
+                  void el.offsetHeight;
+                  el.classList.add('af-glow');
+               });
+               self._glowTimer = setTimeout(function() {
+                  cluster.forEach(function(el) {
+                     el.classList.remove('af-glow');
+                  });
+                  self._glowTimer = null;
+               }, 4500);
             },
 
             goToNext: function() {
@@ -628,10 +575,14 @@
             },
 
             _navigateTo: function(idx) {
-               var cluster = this.clusters[idx];
+               var self = this;
+               self._clearGlow();
+               var cluster = self.clusters[idx];
                if (!cluster || cluster.length === 0) return;
-               this._showGlow(idx);
-               cluster[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+               var el = cluster[0];
+               el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+               self._applyGlow(cluster);
             },
          };
       });

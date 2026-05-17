@@ -35,31 +35,19 @@ body { padding-top: 2.25rem; }
 #af-sidebar { resize: horizontal; direction: rtl; }
 #af-sidebar > * { direction: ltr; }
 
-/* Diff navigation — overlay-based markers and glow */
-.af-diff-marker {
-   background: rgba(74, 222, 128, 0.5);
-   border-radius: 2px;
-   pointer-events: none;
+/* Diff navigation — applied directly to changed elements */
+.af-changed {
+   border-left: 3px solid rgba(74, 222, 128, 0.4);
+   padding-left: 6px;
 }
 
-.af-diff-glow {
-   border: 2px solid rgba(74, 222, 128, 0.35);
-   border-radius: 8px;
-   pointer-events: none;
+.af-glow {
+   animation: af-glow-pulse 4s ease forwards;
 }
 
-.af-diff-glow-in {
-   animation: af-diff-fade-in 1s ease forwards;
-}
-.af-diff-glow-out {
-   animation: af-diff-fade-out 3s ease forwards;
-}
-
-@keyframes af-diff-fade-in {
-   from { opacity: 0; background: rgba(74, 222, 128, 0); }
-   to { opacity: 1; background: rgba(74, 222, 128, 0.06); }
-}
-@keyframes af-diff-fade-out {
-   from { opacity: 1; background: rgba(74, 222, 128, 0.06); }
-   to { opacity: 0; background: rgba(74, 222, 128, 0); }
+@keyframes af-glow-pulse {
+   0%   { background: rgba(74, 222, 128, 0);    box-shadow: none; }
+   6%   { background: rgba(74, 222, 128, 0.08); box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.15); }
+   70%  { background: rgba(74, 222, 128, 0.08); box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.15); }
+   100% { background: rgba(74, 222, 128, 0);    box-shadow: none; }
 }
