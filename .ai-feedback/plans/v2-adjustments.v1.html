@@ -1,0 +1,303 @@
+<h1 style="font-family:-apple-system,sans-serif;color:#a29bfe;margin:1rem 0 0.25rem">ai-feedback v2 — Adjustments Plan</h1>
+<p style="font-family:-apple-system,sans-serif;color:#8b8fa7;font-size:0.9rem;margin-bottom:2rem">8 changes across overlay, dashboard, storage, and MCP tool registration.</p>
+
+<style>
+:root { --bg:#0f1117; --surface:#1a1d27; --surface2:#242837; --border:#2e3347; --text:#e1e4ed; --muted:#8b8fa7; --accent:#a29bfe; --green:#00b894; --orange:#fdcb6e; --red:#e17055; --blue:#74b9ff; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--bg); color:var(--text); line-height:1.7; padding:2rem; max-width:960px; margin:0 auto; }
+h2 { font-size:1.25rem; font-weight:600; margin:2rem 0 0.75rem; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:0.5rem; }
+.item { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1.25rem; margin-bottom:1rem; }
+.item-header { display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem; }
+.num { background:var(--accent); color:white; width:24px; height:24px; border-radius:50%; font-size:0.75rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.item-header strong { font-size:1rem; }
+.tag { display:inline-block; padding:0.1rem 0.5rem; border-radius:12px; font-size:0.7rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-left:auto; }
+.tag-overlay { background:var(--green); color:#1a1d27; }
+.tag-dashboard { background:var(--blue); color:#1a1d27; }
+.tag-storage { background:var(--orange); color:#1a1d27; }
+.tag-mcp { background:var(--accent); color:white; }
+.tag-bug { background:var(--red); color:white; }
+p, li { font-size:0.9rem; color:var(--text); }
+ul { padding-left:1.25rem; margin:0.5rem 0; }
+li { margin-bottom:0.3rem; }
+code { background:var(--surface2); padding:0.1rem 0.35rem; border-radius:3px; font-size:0.8rem; font-family:'JetBrains Mono',monospace; color:var(--accent); }
+pre { background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:0.75rem; overflow-x:auto; margin:0.75rem 0; font-size:0.8rem; line-height:1.4; }
+pre code { background:none; padding:0; color:var(--text); }
+.priority { font-size:0.75rem; padding:0.1rem 0.4rem; border-radius:8px; font-weight:600; }
+.p-high { background:rgba(225,112,85,0.15); color:var(--red); }
+.p-med { background:rgba(253,203,110,0.15); color:var(--orange); }
+.p-low { background:rgba(0,184,148,0.1); color:var(--green); }
+.file-list { font-size:0.8rem; color:var(--muted); font-family:monospace; margin-top:0.5rem; }
+.note { background:rgba(108,92,231,0.08); border:1px solid rgba(108,92,231,0.25); border-radius:6px; padding:0.75rem 1rem; margin:0.75rem 0; font-size:0.85rem; }
+.note strong { color:var(--accent); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+</style>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>Overlay Changes</h2>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">1</span>
+      <strong>Right-click to comment + <kbd>C</kbd> shortcut</strong>
+      <span class="tag tag-overlay">Overlay</span>
+      <span class="priority p-high">High</span>
+   </div>
+   <p><b>Current:</b> Selecting text immediately pops up the comment box (mouseup listener). This is intrusive — accidental selections trigger it, and it fights with the browser's native selection UX.</p>
+   <p><b>Change:</b></p>
+   <ul>
+      <li>Remove the <code>mouseup</code> listener that auto-creates annotations.</li>
+      <li>Add a <code>contextmenu</code> listener: when text is selected and user right-clicks, prevent the default browser context menu and show the annotation popup instead.</li>
+      <li>Add a <code>keydown</code> listener for <kbd>C</kbd>: if there's an active text selection and focus is not inside a textarea/input, create an annotation from the current selection.</li>
+      <li>Existing highlights still open on left-click (no change).</li>
+   </ul>
+   <div class="file-list">Files: <code>annotation-overlay.js</code></div>
+   <div class="note"><strong>Implementation:</strong>
+<pre><code>// Replace mouseup listener with:
+document.addEventListener('contextmenu', (e) => {
+   if (readOnly) return;
+   const sel = window.getSelection();
+   if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+   e.preventDefault();
+   showNewAnnotationPopup(sel);
+});
+
+document.addEventListener('keydown', (e) => {
+   if (readOnly) return;
+   if (e.key !== 'c' && e.key !== 'C') return;
+   if (e.target.closest('textarea, input, [contenteditable]')) return;
+   if (e.ctrlKey || e.metaKey || e.altKey) return;
+   const sel = window.getSelection();
+   if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+   e.preventDefault();
+   showNewAnnotationPopup(sel);
+});</code></pre>
+   </div>
+</div>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">2</span>
+      <strong>Read-only versions: show comment text on click</strong>
+      <span class="tag tag-overlay">Overlay</span>
+      <span class="tag tag-bug">Bug</span>
+      <span class="priority p-high">High</span>
+   </div>
+   <p><b>Current:</b> <code>showPopup()</code> early-returns when <code>readOnly === true</code>. Highlights render (underline visible) but clicking them does nothing — the comment text is invisible.</p>
+   <p><b>Change:</b></p>
+   <ul>
+      <li>In read-only mode, show a view-only popup: display the quoted text and comment, but hide the textarea, save, cancel, and delete buttons.</li>
+      <li>Add a new function <code>showReadOnlyPopup(annotation, anchorEl)</code> that renders a simple tooltip-style div with the quote and comment.</li>
+      <li>In <code>renderHighlight()</code>, wire click to <code>showReadOnlyPopup</code> when <code>readOnly</code>.</li>
+   </ul>
+   <div class="file-list">Files: <code>annotation-overlay.js</code>, <code>annotation-overlay.css</code></div>
+</div>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">3</span>
+      <strong>Multi-element text selection (cross-tag highlighting)</strong>
+      <span class="tag tag-overlay">Overlay</span>
+      <span class="tag tag-bug">Bug</span>
+      <span class="priority p-high">High</span>
+   </div>
+   <p><b>Current:</b> <code>range.surroundContents()</code> throws when the selection spans multiple DOM nodes (e.g. <code>&lt;strong&gt;</code> + plain text, heading + paragraph). The XPath model stores a single text node path, which can't represent a cross-element range.</p>
+   <p><b>Change — annotation data model:</b></p>
+   <ul>
+      <li>Replace single <code>xpath</code> string with an <code>anchors</code> array. Each anchor is <code>{ xpath, startOffset, endOffset }</code>.</li>
+      <li>Keep backward compat: if <code>xpath</code> exists (old format), treat it as a single-anchor annotation with <code>quote</code>-based offset detection (current behavior).</li>
+   </ul>
+   <p><b>Change — highlight creation:</b></p>
+   <ul>
+      <li>Instead of <code>surroundContents()</code>, iterate the text nodes within the Range using a <code>TreeWalker</code>.</li>
+      <li>For each text node in the range, compute its XPath path and the start/end character offsets, push to anchors array.</li>
+      <li>The quote is still the full <code>selection.toString()</code>.</li>
+   </ul>
+   <p><b>Change — highlight rendering:</b></p>
+   <ul>
+      <li>For each anchor in the array, resolve the XPath, create a range from startOffset→endOffset, wrap in a highlight span.</li>
+      <li>All spans for one annotation share the same <code>data-af-idx</code>.</li>
+   </ul>
+   <div class="file-list">Files: <code>annotation-overlay.js</code>, <code>plan-store.ts</code> (Annotation type)</div>
+   <div class="note"><strong>Key helper — collect text nodes in range:</strong>
+<pre><code>function getTextNodesInRange(range) {
+   const walker = document.createTreeWalker(
+      range.commonAncestorContainer,
+      NodeFilter.SHOW_TEXT
+   );
+   const nodes = [];
+   while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (range.intersectsNode(node)) nodes.push(node);
+   }
+   return nodes;
+}</code></pre>
+   </div>
+</div>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">4</span>
+      <strong>Version dropdown closes immediately</strong>
+      <span class="tag tag-overlay">Overlay</span>
+      <span class="tag tag-bug">Bug</span>
+      <span class="priority p-high">High</span>
+   </div>
+   <p><b>Current:</b> The inline <code>onchange</code> handler on the <code>&lt;select&gt;</code> navigates on change. But the click-outside listener on <code>document</code> (for closing the annotation popup) likely interferes — clicking the select triggers the click handler which may refocus/blur, or the select's mousedown fires before the dropdown renders.</p>
+   <p><b>Root cause:</b> The document-level click listener checks <code>!popup.contains(e.target)</code> but the select is outside the popup. When the select dropdown opens, a click event bubbles and closes the popup (harmless), but may also be interfering with the select's native behavior. More likely: the <code>mouseup</code> listener (now being removed in item 1) or the <code>setTimeout</code> in it was stealing focus.</p>
+   <p><b>Change:</b></p>
+   <ul>
+      <li>After removing the mouseup listener (item 1), verify the select works.</li>
+      <li>Add <code>e.target.closest('#af-overlay-bar')</code> check to the click-outside listener to never interfere with overlay bar interactions.</li>
+      <li>Test: open dropdown, select a version, verify navigation.</li>
+   </ul>
+   <div class="file-list">Files: <code>annotation-overlay.js</code></div>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>Dashboard Redesign</h2>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">5</span>
+      <strong>Workspace-centric dashboard with folder tree</strong>
+      <span class="tag tag-dashboard">Dashboard</span>
+      <span class="tag tag-storage">Storage</span>
+      <span class="priority p-med">Med</span>
+   </div>
+   <p><b>Current:</b> Flat table of all plans. Shows plans whose files no longer exist. No workspace grouping.</p>
+   <p><b>Change — data model:</b></p>
+   <ul>
+      <li>Add a <code>dashboard-config.json</code> at <code>~/.ai-feedback/dashboard-config.json</code> storing workspace display names: <code>{ displayNames: { "/path/to/proj": "My Project" } }</code>.</li>
+      <li>Add a <code>removeWorkspace(planId)</code> export to <code>workspace-registry.ts</code> — deletes the planId entry, no file operations.</li>
+      <li>Add a <code>removeWorkspacePath(path)</code> export — removes all plans for that workspace path.</li>
+      <li>Before rendering, check if each plan file exists on disk. If not, show it greyed out with a "missing" badge.</li>
+   </ul>
+   <p><b>Change — dashboard layout:</b></p>
+   <ul>
+      <li>Top level: workspaces as collapsible cards. Title = last path segment (e.g. <code>project-name</code> from <code>/path/to/project-name</code>). Full path shown in muted monospace below.</li>
+      <li>Each workspace card has an <b>edit name</b> icon (pencil) and a <b>remove</b> icon (×).</li>
+      <li>Edit name: inline text input, POSTs to <code>PUT /api/workspaces/:encodedPath/name</code>.</li>
+      <li>Remove: POSTs to <code>DELETE /api/workspaces/:encodedPath</code>.</li>
+      <li>Inside each workspace: plan list sorted newest-first (by file mtime). Each plan shows: planId, version count, status badge, feedback message.</li>
+      <li>Add workspace: button at bottom, text input for path, POSTs to <code>POST /api/workspaces</code>.</li>
+   </ul>
+   <p><b>New API routes (in a new <code>routes/api.ts</code>):</b></p>
+   <ul>
+      <li><code>PUT /api/workspaces/:encodedPath/name</code> — updates display name</li>
+      <li><code>DELETE /api/workspaces/:encodedPath</code> — removes workspace from registry</li>
+      <li><code>POST /api/workspaces</code> — manually adds a workspace path</li>
+      <li><code>GET /api/dashboard-config</code> — returns display names + plan preferences</li>
+   </ul>
+   <div class="file-list">Files: <code>routes/dashboard.ts</code> (rewrite), <code>routes/api.ts</code> (new), <code>workspace-registry.ts</code>, <code>storage/dashboard-config.ts</code> (new)</div>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>Settings &amp; Plan Preferences</h2>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">6</span>
+      <strong>Settings gear + plan preferences prompt</strong>
+      <span class="tag tag-overlay">Overlay</span>
+      <span class="tag tag-mcp">MCP</span>
+      <span class="priority p-med">Med</span>
+   </div>
+   <p><b>Change — floating settings button:</b></p>
+   <ul>
+      <li>Fixed-position circular gear icon, top-right corner (below the overlay bar, ~<code>top:40px; right:16px</code>).</li>
+      <li>Click opens a modal overlay with settings.</li>
+   </ul>
+   <p><b>Change — plan preferences setting:</b></p>
+   <ul>
+      <li>A textarea labeled "Plan Preferences" with a 500-character limit and live char counter.</li>
+      <li>Saved via <code>PUT /api/dashboard-config</code> to <code>~/.ai-feedback/dashboard-config.json</code> field <code>planPreferences</code>.</li>
+      <li>On load, fetched from <code>GET /api/dashboard-config</code>.</li>
+   </ul>
+   <p><b>Change — MCP tool integration:</b></p>
+   <ul>
+      <li>At tool registration time (<code>registerTools</code>), read the plan preferences from the dashboard config file.</li>
+      <li>If set, append to the <code>create_plan</code> tool description: <code>"\n\nUser plan preferences: {text}"</code>.</li>
+      <li>Since tool descriptions are set at server init, the server needs a way to reload. Simplest: re-read the file on each <code>create_plan</code> call and include the preferences in the tool's response as a <code>note</code> field, OR: make <code>registerTools</code> dynamic. Best approach: read preferences at call time and include in the response alongside <code>planId</code> and <code>filePath</code>, so the LLM sees it every time it creates a plan.</li>
+   </ul>
+   <div class="note"><strong>Decision needed:</strong> Embedding preferences in the tool description means they're visible at <code>tools/list</code> time (before any call). This is ideal because the LLM sees them when deciding how to format the plan. But it requires server restart to pick up changes. Alternative: return preferences in the <code>create_plan</code> response, but the LLM won't see them until after it already generated the HTML. <b>Recommendation: embed in description, document that server restart is needed after changing preferences.</b></div>
+   <div class="file-list">Files: <code>annotation-overlay.js</code>, <code>annotation-overlay.css</code>, <code>storage/dashboard-config.ts</code> (new), <code>routes/api.ts</code>, <code>tools/register.ts</code></div>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>Comment Sidebar</h2>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">7</span>
+      <strong>Floating comment sidebar (show/hide via hamburger icon)</strong>
+      <span class="tag tag-overlay">Overlay</span>
+      <span class="priority p-med">Med</span>
+   </div>
+   <p><b>Change — hamburger toggle button:</b></p>
+   <ul>
+      <li>Fixed-position circular button with a ≡ (hamburger) icon, top-right corner (below the gear icon, ~<code>top:88px; right:16px</code>).</li>
+      <li>Click toggles a sidebar panel (slides in from the right, ~300px wide).</li>
+   </ul>
+   <p><b>Change — sidebar content:</b></p>
+   <ul>
+      <li>Header: "Comments" with count badge.</li>
+      <li>Each comment is a card showing:
+         <ul>
+            <li>Quoted text (truncated, italic, muted).</li>
+            <li>Comment text — rendered as an editable textarea. On blur or Ctrl+Enter, auto-saves.</li>
+            <li>🔗 chain icon button — scrolls the page to the highlighted text and briefly flashes it.</li>
+            <li>🗑 delete icon button — removes the annotation from the array, re-renders highlights, auto-saves.</li>
+         </ul>
+      </li>
+      <li>Comments without an anchor (general comments from item 8) show "(General)" instead of a quote.</li>
+      <li>List is ordered: anchored comments in document order, then general comments at the bottom.</li>
+      <li>In read-only mode: sidebar is view-only (no edit, no delete, no add). Chain icon still works for scrolling.</li>
+   </ul>
+   <div class="file-list">Files: <code>annotation-overlay.js</code>, <code>annotation-overlay.css</code></div>
+</div>
+
+<div class="item">
+   <div class="item-header">
+      <span class="num">8</span>
+      <strong>Floating "+" button for general (unanchored) comments</strong>
+      <span class="tag tag-overlay">Overlay</span>
+      <span class="priority p-low">Low</span>
+   </div>
+   <p><b>Change:</b></p>
+   <ul>
+      <li>Fixed-position circular "+" button, bottom-right corner (above the Submit Feedback button if present, otherwise at <code>bottom:24px; right:24px</code>).</li>
+      <li>Click adds a new annotation with <code>quote: ''</code>, <code>anchors: []</code>, and opens the sidebar with the new comment's textarea focused.</li>
+      <li>If sidebar is hidden, open it first.</li>
+      <li>Submit Feedback button shifts up to <code>bottom:80px</code> when the "+" button is present.</li>
+      <li>Hidden in read-only mode.</li>
+   </ul>
+   <div class="file-list">Files: <code>annotation-overlay.js</code>, <code>annotation-overlay.css</code></div>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>Implementation Order</h2>
+
+<div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1.25rem; margin-bottom:1rem;">
+<p style="margin-bottom:0.5rem"><b>Phase 1 — Bug fixes (items 1, 2, 3, 4)</b></p>
+<p style="font-size:0.85rem;color:var(--muted)">Fix the broken stuff first. Items 1 and 4 are likely the same root cause (mouseup listener). Item 3 is a data model change that affects everything downstream, so do it early.</p>
+
+<p style="margin:0.75rem 0 0.5rem"><b>Phase 2 — Comment sidebar + general comments (items 7, 8)</b></p>
+<p style="font-size:0.85rem;color:var(--muted)">The sidebar is the primary feedback UX — it replaces the popup as the main way to view/edit comments. The "+" button is trivial once the sidebar exists.</p>
+
+<p style="margin:0.75rem 0 0.5rem"><b>Phase 3 — Dashboard redesign (item 5)</b></p>
+<p style="font-size:0.85rem;color:var(--muted)">Separate concern from overlay. Requires new storage module and API routes.</p>
+
+<p style="margin:0.75rem 0 0.5rem"><b>Phase 4 — Settings + preferences (item 6)</b></p>
+<p style="font-size:0.85rem;color:var(--muted)">Depends on the dashboard config storage from Phase 3. The MCP integration is the interesting part.</p>
+</div>
+
+<hr>
+<p style="color:var(--muted); font-size:0.8rem; text-align:center;">ai-feedback v2 adjustments — 2026-05-16</p>

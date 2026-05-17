@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>AI Feedback MCP — Project Plan</title>
+   <style>
+      :root {
+         --bg: #0f1117;
+         --surface: #1a1d27;
+         --surface-2: #242837;
+         --border: #2e3347;
+         --text: #e1e4ed;
+         --text-muted: #8b8fa7;
+         --accent: #6c5ce7;
+         --accent-light: #a29bfe;
+         --green: #00b894;
+         --orange: #fdcb6e;
+         --red: #e17055;
+         --blue: #74b9ff;
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      body {
+         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+         background: var(--bg);
+         color: var(--text);
+         line-height: 1.7;
+         padding: 2rem;
+         max-width: 960px;
+         margin: 0 auto;
+      }
+
+      h1 {
+         font-size: 2rem;
+         font-weight: 700;
+         margin-bottom: 0.25rem;
+         background: linear-gradient(135deg, var(--accent-light), var(--blue));
+         -webkit-background-clip: text;
+         -webkit-text-fill-color: transparent;
+      }
+
+      .subtitle {
+         color: var(--text-muted);
+         font-size: 0.95rem;
+         margin-bottom: 2.5rem;
+      }
+
+      h2 {
+         font-size: 1.35rem;
+         font-weight: 600;
+         margin: 2rem 0 1rem;
+         color: var(--accent-light);
+         border-bottom: 1px solid var(--border);
+         padding-bottom: 0.5rem;
+      }
+
+      h3 {
+         font-size: 1.1rem;
+         font-weight: 600;
+         margin: 1.5rem 0 0.75rem;
+         color: var(--text);
+      }
+
+      p, li { color: var(--text); font-size: 0.95rem; }
+
+      ul, ol {
+         padding-left: 1.5rem;
+         margin-bottom: 1rem;
+      }
+
+      li { margin-bottom: 0.4rem; }
+
+      .card {
+         background: var(--surface);
+         border: 1px solid var(--border);
+         border-radius: 10px;
+         padding: 1.5rem;
+         margin-bottom: 1.25rem;
+      }
+
+      .card-header {
+         display: flex;
+         align-items: center;
+         gap: 0.5rem;
+         margin-bottom: 0.75rem;
+      }
+
+      .badge {
+         display: inline-block;
+         padding: 0.15rem 0.6rem;
+         border-radius: 20px;
+         font-size: 0.75rem;
+         font-weight: 600;
+         text-transform: uppercase;
+         letter-spacing: 0.5px;
+      }
+
+      .badge-tool { background: var(--accent); color: white; }
+      .badge-ui { background: var(--green); color: #1a1d27; }
+      .badge-decision { background: var(--orange); color: #1a1d27; }
+      .badge-future { background: var(--text-muted); color: var(--bg); }
+
+      .decision-box {
+         background: var(--surface-2);
+         border-left: 3px solid var(--orange);
+         padding: 1.25rem;
+         border-radius: 0 8px 8px 0;
+         margin: 1rem 0;
+      }
+
+      .comparison-table {
+         width: 100%;
+         border-collapse: collapse;
+         margin: 1rem 0;
+         font-size: 0.9rem;
+      }
+
+      .comparison-table th,
+      .comparison-table td {
+         text-align: left;
+         padding: 0.6rem 0.8rem;
+         border-bottom: 1px solid var(--border);
+      }
+
+      .comparison-table th {
+         color: var(--accent-light);
+         font-weight: 600;
+         font-size: 0.8rem;
+         text-transform: uppercase;
+         letter-spacing: 0.5px;
+      }
+
+      .comparison-table td { color: var(--text-muted); }
+      .comparison-table td:first-child { color: var(--text); font-weight: 500; }
+
+      .winner { background: rgba(0, 184, 148, 0.08); }
+
+      code {
+         background: var(--surface-2);
+         padding: 0.15rem 0.4rem;
+         border-radius: 4px;
+         font-size: 0.85rem;
+         font-family: 'JetBrains Mono', 'Fira Code', monospace;
+         color: var(--accent-light);
+      }
+
+      pre {
+         background: var(--surface-2);
+         border: 1px solid var(--border);
+         border-radius: 8px;
+         padding: 1rem;
+         overflow-x: auto;
+         margin: 1rem 0;
+         font-size: 0.85rem;
+         line-height: 1.5;
+      }
+
+      pre code {
+         background: none;
+         padding: 0;
+         color: var(--text);
+      }
+
+      .flow-diagram {
+         display: flex;
+         align-items: center;
+         gap: 0.5rem;
+         flex-wrap: wrap;
+         margin: 1rem 0;
+         padding: 1rem;
+         background: var(--surface-2);
+         border-radius: 8px;
+      }
+
+      .flow-step {
+         background: var(--surface);
+         border: 1px solid var(--border);
+         border-radius: 6px;
+         padding: 0.5rem 0.8rem;
+         font-size: 0.85rem;
+         font-weight: 500;
+         white-space: nowrap;
+      }
+
+      .flow-step.ai { border-color: var(--accent); color: var(--accent-light); }
+      .flow-step.user { border-color: var(--green); color: var(--green); }
+      .flow-step.system { border-color: var(--blue); color: var(--blue); }
+
+      .flow-arrow {
+         color: var(--text-muted);
+         font-size: 1.2rem;
+      }
+
+      .milestone-list {
+         list-style: none;
+         padding: 0;
+         counter-reset: milestone;
+      }
+
+      .milestone-list li {
+         counter-increment: milestone;
+         padding: 0.75rem 1rem 0.75rem 3rem;
+         position: relative;
+         border-left: 2px solid var(--border);
+         margin-left: 1rem;
+      }
+
+      .milestone-list li::before {
+         content: counter(milestone);
+         position: absolute;
+         left: -0.85rem;
+         top: 0.75rem;
+         width: 1.5rem;
+         height: 1.5rem;
+         background: var(--accent);
+         color: white;
+         border-radius: 50%;
+         font-size: 0.75rem;
+         font-weight: 700;
+         display: flex;
+         align-items: center;
+         justify-content: center;
+      }
+
+      .milestone-list li:last-child { border-left-color: transparent; }
+
+      .tech-pill {
+         display: inline-block;
+         padding: 0.2rem 0.6rem;
+         background: var(--surface-2);
+         border: 1px solid var(--border);
+         border-radius: 20px;
+         font-size: 0.8rem;
+         margin: 0.15rem;
+         color: var(--text-muted);
+      }
+
+      .section-divider {
+         border: none;
+         border-top: 1px solid var(--border);
+         margin: 2.5rem 0;
+      }
+
+      .callout {
+         background: rgba(108, 92, 231, 0.08);
+         border: 1px solid rgba(108, 92, 231, 0.25);
+         border-radius: 8px;
+         padding: 1rem 1.25rem;
+         margin: 1rem 0;
+         font-size: 0.9rem;
+      }
+
+      .callout strong { color: var(--accent-light); }
+   </style>
+</head>
+<body>
+
+<h1>ai-feedback</h1>
+<p class="subtitle">
+   An MCP server for iterative plan creation with visual HTML output
+   and inline user feedback via text annotation.
+</p>
+
+<!-- ========================================== -->
+<h2>1. What We're Building</h2>
+
+<p>A single HTTP-based MCP server (<code>ai-feedback</code>) that AI
+assistants call to create, update, read, and request feedback on HTML
+plan documents. The same server hosts a dashboard and serves plan pages
+for annotation. When feedback is requested the user sees the rendered
+HTML in a browser, can highlight any text to leave inline comments,
+interact with embedded form inputs, and submit all feedback back to the
+waiting AI. Plans are stored in the project directory so they can be
+versioned alongside the codebase. The HTML files are pure content —
+the annotation overlay and feedback UI are injected at serve-time by
+the dashboard server, keeping the stored files clean.</p>
+
+<div class="flow-diagram">
+   <span class="flow-step ai">AI: create_plan</span>
+   <span class="flow-arrow">→</span>
+   <span class="flow-step system">Write HTML</span>
+   <span class="flow-arrow">→</span>
+   <span class="flow-step ai">AI: get_feedback</span>
+   <span class="flow-arrow">→</span>
+   <span class="flow-step system">Dashboard notifies</span>
+   <span class="flow-arrow">→</span>
+   <span class="flow-step user">User annotates</span>
+   <span class="flow-arrow">→</span>
+   <span class="flow-step user">Submit feedback</span>
+   <span class="flow-arrow">→</span>
+   <span class="flow-step ai">AI: update_plan</span>
+</div>
+
+<!-- ========================================== -->
+<h2>2. MCP Tools</h2>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-tool">Tool</span>
+      <strong>create_plan</strong>
+   </div>
+   <p class="tool-desc">Creates a new plan document from HTML content.
+   Writes pure HTML to
+   <code>{workspacePath}/{dirName}/plans/{planId}.html</code>.
+   Requires <code>workspacePath</code> on first call for a workspace;
+   the server registers it so subsequent tools only need
+   <code>planId</code>. If <code>planId</code> is omitted, one is
+   auto-generated. Returns <code>{ planId, filePath }</code>.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-tool">Tool</span>
+      <strong>update_plan</strong>
+   </div>
+   <p class="tool-desc">Performs one or more find/replace edits on an
+   existing plan. Takes <code>planId</code> and an <code>edits</code>
+   array of <code>{ old, new }</code> pairs applied sequentially.
+   Backs up the current version to
+   <code>{planId}.v{N}.html</code> before writing. Atomic — if any
+   <code>old</code> string is not found, the entire operation fails
+   and no changes are written. Marks stale annotations when the
+   content hash changes. Workspace path is looked up from the
+   registry. Returns <code>{ planId, filePath, version,
+   appliedEdits }</code>.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-tool">Tool</span>
+      <strong>read_plan</strong>
+   </div>
+   <p class="tool-desc">Reads plan content at the specified
+   <code>planId</code>. Returns lines in cat -n format with
+   <code>→</code> delimiters (e.g.
+   <code>1→&lt;!DOCTYPE html&gt;</code>). Optionally specify
+   <code>offset</code> (1-indexed start line) and
+   <code>limit</code> to read portions of large plans. Use
+   <code>search</code> to return only matching lines with their
+   original line numbers. Also returns active
+   <code>annotations</code> tied to the current content hash.
+   Returns <code>{ content, totalLines, annotations }</code>.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-tool">Tool</span>
+      <strong>get_feedback</strong>
+   </div>
+   <p class="tool-desc">Requests feedback on a plan and blocks until
+   the user submits it. Takes <code>planId</code> and an optional
+   <code>message</code> displayed to the user. The plan is served
+   at <code>/plans/{planId}</code> with the annotation overlay,
+   feedback button, and version history dropdown injected at
+   serve-time. The dashboard shows a notification when feedback is
+   pending. The tool call never times out — it resolves when the
+   user clicks "Submit Feedback". Collects text annotations,
+   embedded input values, and the user's message. Returns
+   <code>{ annotations, inputValues, submittedAt }</code>.</p>
+</div>
+
+<!-- ========================================== -->
+<h2>3. Annotation UI — User Experience</h2>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-ui">UI</span>
+      <strong>Highlight &amp; Comment</strong>
+   </div>
+   <ol>
+      <li>User selects any text on the page.</li>
+      <li>A small popover appears near the selection with an
+         auto-focused textarea.</li>
+      <li>User types a comment and presses Enter (or clicks a
+         checkmark) to anchor it.</li>
+      <li>The highlighted text gets a colored background and a
+         clickable gutter marker.</li>
+      <li>Clicking the marker re-opens the comment for editing.</li>
+   </ol>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-ui">UI</span>
+      <strong>Embedded Input Capture</strong>
+   </div>
+   <p>Any standard HTML form elements the AI embeds in the plan
+   (<code>&lt;input&gt;</code>, <code>&lt;select&gt;</code>,
+   <code>&lt;range&gt;</code>, etc.) are automatically tracked.
+   On submit, their current values are collected alongside
+   annotations.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-ui">UI</span>
+      <strong>Submit Feedback Button</strong>
+   </div>
+   <p>A floating button fixed to the bottom-right corner. Clicking it
+   POSTs all feedback to the local server, which unblocks the
+   <code>get_feedback</code> tool call.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-ui">UI</span>
+      <strong>Plan Version History</strong>
+   </div>
+   <p>A dropdown in the top-right overlay bar lets the user switch
+   between plan versions. When <code>update_plan</code> is called,
+   the previous version is backed up as
+   <code>{planId}.v{N}.html</code>. The dropdown lists all versions
+   with timestamps. Selecting a past version renders it read-only
+   (no annotation, no submit). The current version is always the
+   default.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-ui">UI</span>
+      <strong>File Path Header</strong>
+   </div>
+   <p>The overlay injects a subtle grey bar at the top of the page
+   showing the full file path of the plan
+   (e.g. <code>/home/marco/project/.ai-feedback/plans/arch.html</code>).
+   This gives the user context about where the plan lives on disk.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-ui">UI</span>
+      <strong>Persistence &amp; History</strong>
+   </div>
+   <ul>
+      <li>Annotations auto-save to
+         <code>{dirName}/plans/{planId}.annotations.json</code>
+         via the server API on every change (debounced).</li>
+      <li>On page load, annotations whose <code>contentHash</code>
+         matches the current document version are displayed. Stale
+         ones (from previous plan versions) are preserved in the
+         file but hidden by default.</li>
+      <li>A small "History" toggle lets the user reveal past
+         annotations that are now stale.</li>
+   </ul>
+</div>
+
+<!-- ========================================== -->
+<h2>4. Architecture Decision — Annotation Approach</h2>
+
+<div class="decision-box">
+   <h3>Option Analysis</h3>
+   <table class="comparison-table">
+      <thead>
+         <tr>
+            <th>Approach</th>
+            <th>Effort</th>
+            <th>Reusable?</th>
+            <th>Flexibility</th>
+            <th>Notes</th>
+         </tr>
+      </thead>
+      <tbody>
+         <tr>
+            <td>VS Code / IDE Extension</td>
+            <td>High</td>
+            <td>IDE only</td>
+            <td>Low</td>
+            <td>Can't annotate rendered HTML —
+               only source code.</td>
+         </tr>
+         <tr>
+            <td>Browser Extension</td>
+            <td>Medium-High</td>
+            <td>Any page</td>
+            <td>High</td>
+            <td>Requires publishing, cross-browser
+               support. Overkill for now.</td>
+         </tr>
+         <tr>
+            <td>Standalone annotation library
+               (e.g. Annotator.js, Recogito)</td>
+            <td>Medium</td>
+            <td>Any HTML</td>
+            <td>Medium</td>
+            <td>Mature but adds dependency weight;
+               Annotator.js is aging,
+               <a href="https://github.com/recogito/text-annotator-js"
+               style="color: var(--blue)">Recogito text-annotator-js</a>
+               is modern.</td>
+         </tr>
+         <tr class="winner">
+            <td><strong>Custom lightweight overlay
+               (bundled in project)</strong></td>
+            <td>Low-Medium</td>
+            <td>This project</td>
+            <td>Highest</td>
+            <td>~300 lines of JS. Zero deps. Full
+               control over UX. Extractable later.</td>
+         </tr>
+      </tbody>
+   </table>
+</div>
+
+<div class="callout">
+   <strong>Recommendation:</strong> Build a custom lightweight annotation
+   overlay bundled directly into this MCP project. The requirements are
+   narrow (highlight → comment → submit) and don't warrant a full
+   library. The entire annotation layer can be a single self-contained
+   JS file that gets injected into every plan HTML. If we later want a
+   browser extension, the same JS can be repackaged with minimal changes.
+   <br><br>
+   <strong>Why not Recogito / Annotator.js?</strong>
+   <a href="https://github.com/openannotation/annotator"
+   style="color: var(--blue)">Annotator.js</a> is largely
+   unmaintained (last meaningful release: 2015).
+   <a href="https://github.com/recogito/text-annotator-js"
+   style="color: var(--blue)">Recogito text-annotator-js</a> is
+   actively maintained and solid, but it pulls in a React dependency
+   and W3C Web Annotation data model overhead we don't need. Our use
+   case is simpler: select text → popup → type → save. A custom
+   approach keeps the bundle tiny and gives full control over the
+   submit-to-MCP flow.
+</div>
+
+<!-- ========================================== -->
+<h2>5. Architecture — Unified HTTP Server</h2>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-decision">Arch</span>
+      <strong>Single HTTP Server, Multiple Roles</strong>
+   </div>
+   <p>The MCP server uses
+   <a href="https://github.com/modelcontextprotocol/typescript-sdk"
+   style="color: var(--blue)">Streamable HTTP transport</a>
+   (<code>NodeStreamableHTTPServerTransport</code>) instead of stdio.
+   This means the server is already an HTTP server — so we mount the
+   plan dashboard and feedback endpoints on the same Express app:</p>
+   <ul>
+      <li><code>POST /mcp</code> — MCP JSON-RPC endpoint
+         (Streamable HTTP transport)</li>
+      <li><code>GET /plans</code> — Dashboard listing all active plans</li>
+      <li><code>GET /plans/:planId</code> — Serves plan HTML with
+         overlay JS/CSS, feedback button, version dropdown, and
+         file path header injected at serve-time</li>
+      <li><code>GET /plans/:planId?version=N</code> — Serves a
+         specific historical version (read-only)</li>
+      <li><code>POST /plans/:planId/feedback</code> — Receives feedback
+         submission, unblocks <code>get_feedback</code></li>
+      <li><code>GET /plans/:planId/annotations</code> — Load saved
+         annotations</li>
+      <li><code>PUT /plans/:planId/annotations</code> — Auto-save
+         annotations (debounced from client)</li>
+   </ul>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-decision">Arch</span>
+      <strong>Multi-Session / Multi-Model</strong>
+   </div>
+   <p>With Streamable HTTP, each AI client gets its own MCP session
+   (via <code>Mcp-Session-Id</code> header). Plans are <strong>global
+   resources keyed by <code>planId</code></strong> — any session can
+   create, read, or update any plan. There is no per-session plan
+   isolation.</p>
+   <ul>
+      <li><strong>Concurrent feedback:</strong> If Model A calls
+         <code>get_feedback</code> for plan X while Model B calls it
+         for plan Y, both block independently. Only one
+         <code>get_feedback</code> can be active per plan at a time
+         (queued).</li>
+      <li><strong>Session management:</strong> The SDK handles session
+         lifecycle. Our tools are stateless — they just read/write
+         plan files.</li>
+   </ul>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-decision">Arch</span>
+      <strong>Project-Local Storage</strong>
+   </div>
+   <p>Only <code>create_plan</code> accepts a
+   <code>workspacePath</code> parameter. On first use, the server
+   stores the mapping
+   <code>{ planId → workspacePath }</code> in an in-memory registry
+   (persisted to <code>~/.ai-feedback/workspaces.json</code>). All
+   subsequent tool calls look up the path from the registry — the
+   AI never needs to pass it again.</p>
+   <p>Plans are stored at:</p>
+   <pre><code>{workspacePath}/{dirName}/plans/{planId}.html
+{workspacePath}/{dirName}/plans/{planId}.v1.html  (backup)
+{workspacePath}/{dirName}/plans/{planId}.v2.html  (backup)
+{workspacePath}/{dirName}/plans/{planId}.annotations.json</code></pre>
+   <p>The directory name defaults to <code>.ai-feedback</code> and
+   is configurable via the <code>AI_FEEDBACK_DIR</code> env var.
+   Plans live in the project directory and can be committed to
+   version control or gitignored — the user decides.</p>
+</div>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-decision">Arch</span>
+      <strong>Standalone HTML Files</strong>
+   </div>
+   <p>Plan HTML files on disk contain <strong>only the plan
+   content</strong> — no overlay JS, no feedback buttons, no
+   annotation logic. This keeps stored files clean and
+   diff-friendly.</p>
+   <ul>
+      <li>When served by the dashboard
+         (<code>GET /plans/:planId</code>), the server injects the
+         overlay JS/CSS, feedback button, version dropdown, and
+         file path header as a wrapper around the plan content.</li>
+      <li>Opening the raw <code>.html</code> file via
+         <code>file://</code> shows the plan content without any
+         overlay — a clean, readable document.</li>
+   </ul>
+</div>
+
+<h2>6. Tech Stack</h2>
+
+<div style="margin: 1rem 0;">
+   <span class="tech-pill">TypeScript</span>
+   <span class="tech-pill">Node.js</span>
+   <span class="tech-pill">@modelcontextprotocol/server</span>
+   <span class="tech-pill">NodeStreamableHTTPServerTransport</span>
+   <span class="tech-pill">zod</span>
+   <span class="tech-pill">Express</span>
+   <span class="tech-pill">Vanilla JS (annotation overlay)</span>
+</div>
+
+<ul>
+   <li><strong>MCP Server:</strong>
+      <a href="https://github.com/modelcontextprotocol/typescript-sdk"
+      style="color: var(--blue)">@modelcontextprotocol/server</a> +
+      Streamable HTTP transport. Single Express app hosts MCP,
+      dashboard, and plan-serving routes. Registers four tools.
+      Default port: <code>3005</code> (configurable via
+      <code>AI_FEEDBACK_PORT</code> env var).</li>
+   <li><strong>Annotation Overlay:</strong> A single
+      <code>annotation-overlay.js</code> + <code>annotation-overlay.css</code>
+      injected at serve-time by the Express server. Uses the browser
+      Selection API + XPath anchoring. Zero external deps.</li>
+   <li><strong>Storage:</strong> Flat JSON files alongside plan HTML
+      in the project directory. No database.</li>
+</ul>
+
+<!-- ========================================== -->
+<h2>7. File Structure</h2>
+
+<pre><code>ai-feedback/
+├── src/
+│   ├── index.ts              # Express app + MCP transport + routes
+│   ├── tools/
+│   │   ├── create-plan.ts
+│   │   ├── update-plan.ts
+│   │   ├── read-plan.ts
+│   │   └── get-feedback.ts   # Blocks via Promise until POST
+│   ├── routes/
+│   │   ├── plans.ts          # GET /plans, GET /plans/:id
+│   │   ├── feedback.ts       # POST /plans/:id/feedback
+│   │   └── annotations.ts   # GET/PUT /plans/:id/annotations
+│   ├── storage/
+│   │   ├── plan-store.ts     # Read/write plan HTML + versions
+│   │   ├── workspace-registry.ts  # planId → workspacePath map
+│   │   └── content-hash.ts  # Hash for staleness detection
+│   └── overlay/
+│       ├── annotation-overlay.js   # Injected at serve-time
+│       ├── annotation-overlay.css  # Injected at serve-time
+│       └── plan-wrapper.html       # Template wrapping plan content
+├── package.json
+├── tsconfig.json
+└── README.md</code></pre>
+
+<!-- ========================================== -->
+<h2>8. Implementation Milestones</h2>
+
+<ol class="milestone-list">
+   <li>
+      <strong>Project scaffolding</strong><br>
+      <span style="color: var(--text-muted);">
+         Init repo, <code>package.json</code>, TypeScript config.
+         Express app with Streamable HTTP MCP transport. Verify the
+         server starts and responds to <code>tools/list</code> via
+         HTTP POST.</span>
+   </li>
+   <li>
+      <strong>create_plan + read_plan tools</strong><br>
+      <span style="color: var(--text-muted);">
+         Implement plan storage (write HTML, read HTML).
+         Workspace registry (planId → path). Add content hashing.
+         Unit tests for storage layer.</span>
+   </li>
+   <li>
+      <strong>update_plan tool</strong><br>
+      <span style="color: var(--text-muted);">
+         Apply find/replace edits with version backup
+         (<code>{planId}.v{N}.html</code>). Atomic operation —
+         all edits succeed or none applied. Mark stale annotations.
+         Test staleness detection and version listing.</span>
+   </li>
+   <li>
+      <strong>Plan serving routes + get_feedback skeleton</strong><br>
+      <span style="color: var(--text-muted);">
+         Mount <code>GET /plans/:id</code> and
+         <code>POST /plans/:id/feedback</code> on the existing Express
+         app. <code>get_feedback</code> marks plan as pending feedback
+         and blocks until POST received. No annotation overlay yet —
+         just the raw page + submit button.</span>
+   </li>
+   <li>
+      <strong>Annotation overlay — highlight &amp; comment</strong><br>
+      <span style="color: var(--text-muted);">
+         Selection detection → popup → save annotation → render
+         highlights. XPath-based anchoring. Injected at serve-time
+         via <code>plan-wrapper.html</code> template. Includes
+         version history dropdown and file path header bar.</span>
+   </li>
+   <li>
+      <strong>Input capture + feedback aggregation</strong><br>
+      <span style="color: var(--text-muted);">
+         Scan all <code>&lt;input&gt;</code>,
+         <code>&lt;select&gt;</code>, <code>&lt;textarea&gt;</code>,
+         <code>&lt;[type=range]&gt;</code> on submit.
+         Bundle with annotations. POST to server.</span>
+   </li>
+   <li>
+      <strong>Annotation persistence &amp; history</strong><br>
+      <span style="color: var(--text-muted);">
+         Load annotations on page open. Filter by content hash.
+         History toggle for stale annotations.</span>
+   </li>
+   <li>
+      <strong>Dashboard + polish</strong><br>
+      <span style="color: var(--text-muted);">
+         <code>GET /plans</code> dashboard listing all plans.
+         Graceful server shutdown. Port conflict handling.
+         Multiple concurrent plans. Error states in overlay.</span>
+   </li>
+</ol>
+
+<!-- ========================================== -->
+<h2>9. Future — STT Annotations</h2>
+
+<div class="card">
+   <div class="card-header">
+      <span class="badge badge-future">Future</span>
+      <strong>Speech-to-Text Commenting</strong>
+   </div>
+   <p>When STT is enabled, selecting text triggers the browser's
+   <code>SpeechRecognition</code> API (Web Speech API). The transcript
+   fills the comment textarea in real-time. User can edit before
+   confirming. This is a purely client-side addition to the overlay —
+   no server changes needed.</p>
+</div>
+
+<!-- ========================================== -->
+<h2>10. Configuration</h2>
+
+<table class="comparison-table">
+   <thead>
+      <tr>
+         <th>Env Var</th>
+         <th>Default</th>
+         <th>Description</th>
+      </tr>
+   </thead>
+   <tbody>
+      <tr>
+         <td><code>AI_FEEDBACK_PORT</code></td>
+         <td><code>3005</code></td>
+         <td>HTTP port for the MCP + dashboard server</td>
+      </tr>
+      <tr>
+         <td><code>AI_FEEDBACK_DIR</code></td>
+         <td><code>.ai-feedback</code></td>
+         <td>Directory name within the workspace for plan storage</td>
+      </tr>
+   </tbody>
+</table>
+
+<p style="margin-top: 1rem;">Single-user only. No multi-user
+annotation support in v1.</p>
+
+<hr class="section-divider">
+
+<p style="color: var(--text-muted); font-size: 0.85rem; text-align: center;">
+   ai-feedback — plan v4 — 2026-05-15
+</p>
+
+</body>
+</html>

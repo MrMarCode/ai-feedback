@@ -1,0 +1,79 @@
+[
+   {
+      "quote": "In read-only mode, show a view-only popup: display the quoted text and comment, but hide the textarea, save, cancel, and delete buttons.",
+      "comment": "this should also show the new sidebar with comments, however the sidebar would not allow editing the comments. maybe the text boxes would be readonly.",
+      "xpath": "/html/body/div[3]/ul[1]/li[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:40:33.752Z"
+   },
+   {
+      "quote": "throws when the selection spans multiple DOM nodes",
+      "comment": "this is my hypothosis. Unless you've proven it, make a note of this. A good failing unit test should be made to validate the fix works and that this is the cause.",
+      "xpath": "/html/body/div[4]/p[1]/text()[2]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:41:18.001Z"
+   },
+   {
+      "quote": "Add a dashboard-config.json at",
+      "comment": "This doesn't make much sense. Why would the config telling the server where the project lives also live in the project. How does the server even know where it is to begin with? That should live in server config. Same way we currently store the location of projects I believe.",
+      "xpath": "/html/body/div[6]/ul[1]/li[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:43:19.752Z"
+   },
+   {
+      "quote": "workspaces",
+      "comment": "folder icon.",
+      "xpath": "/html/body/div[6]/ul[2]/li[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:44:37.486Z"
+   },
+   {
+      "quote": "remove",
+      "comment": "help text: remove listing",
+      "xpath": "/html/body/div[6]/ul[2]/li[2]/b[2]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:45:00.231Z"
+   },
+   {
+      "quote": "edit name",
+      "comment": "label: edit project label",
+      "xpath": "/html/body/div[6]/ul[2]/li[2]/b[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:45:17.430Z"
+   },
+   {
+      "quote": "floating settings button",
+      "comment": "Perhaps this setting button exists on home page as well since it's a global setting.",
+      "xpath": "/html/body/div[7]/p[1]/b[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:45:57.745Z"
+   },
+   {
+      "quote": "Decision needed",
+      "comment": "Not a good suggestion. We should make a new tool called 'init_plan' that returns instructions to the model. Make it clear from the tool descriptions that this tool provides details needed when creating a plan and it MUST be called before calling create_plan (modify create_plan description if needed). what do you think?",
+      "xpath": "/html/body/div[7]/div[2]/strong[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:54:59.875Z"
+   },
+   {
+      "quote": "ed:",
+      "comment": "Not a good suggestion. We should make a new tool called 'init_plan' that returns instructions to the model. Make it clear from the tool descriptions that this tool provides details needed when creating a plan and it MUST be called before calling create_plan (modify create_plan description if needed). what do you think?",
+      "xpath": "/html/body/div[7]/div[2]/strong[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:57:49.387Z"
+   },
+   {
+      "quote": "Decision needed",
+      "comment": "Not a good suggestion. We should make a new tool called 'init_plan' that returns instructions to the model. Make it clear from the tool descriptions that this tool provides details needed when creating a plan and it MUST be called before calling create_plan (modify create_plan description if needed). what do you think?",
+      "xpath": "/html/body/div[7]/div[2]/strong[1]/text()[1]",
+      "contentHash": "1981a20499616b1b",
+      "createdAt": "2026-05-17T03:57:51.721Z"
+   },
+   {
+      "quote": "Implementation Order",
+      "comment": "LGTM, implement it.",
+      "xpath": "/html/body/h2[5]/text()[1]",
+      "contentHash": "441b025dc9f34722",
+      "createdAt": "2026-05-17T04:03:51.884Z"
+   }
+]

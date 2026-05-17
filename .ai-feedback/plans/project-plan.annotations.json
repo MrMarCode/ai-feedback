@@ -1,0 +1,9 @@
+[
+   {
+      "quote": "and submit all feedback back to the waiting AI. Plans are stored in the project directory so they can be versioned alongside the codebase. The HTML files are pure content — the annotation overlay and feedback UI are injected at serve-time by the dashboard server, keeping the stored files clean.",
+      "comment": "this is guchi",
+      "xpath": "/html/body/p[2]/text()[2]",
+      "contentHash": "7a1a800b72167b92",
+      "createdAt": "2026-05-15T23:18:45.520Z"
+   }
+]
