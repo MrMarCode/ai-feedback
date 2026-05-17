@@ -72,89 +72,117 @@
       return anchors;
    }
 
-   // ── Highlight rendering ────────────────────────────────────
-   function renderHighlightAnchor(anchor, idx, annotation) {
-      const node = resolveXPath(anchor.xpath);
-      if (!node || node.nodeType !== Node.TEXT_NODE) return;
+   // ── Highlight overlay container ───────────────────────────────
+   var highlightContainer = null;
 
-      const text = node.textContent || '';
-      const start = Math.min(anchor.startOffset, text.length);
-      const end = Math.min(anchor.endOffset, text.length);
-      if (start >= end) return;
+   function getHighlightContainer() {
+      if (!highlightContainer) {
+         highlightContainer = document.createElement('div');
+         highlightContainer.id = 'af-highlight-container';
+         document.body.appendChild(highlightContainer);
+      }
+      return highlightContainer;
+   }
 
-      const range = document.createRange();
+   // ── Highlight rendering (overlay divs) ───────────────────
+   function rectsForAnchor(anchor) {
+      var node = resolveXPath(anchor.xpath);
+      if (!node || node.nodeType !== Node.TEXT_NODE) return [];
+
+      var text = node.textContent || '';
+      var start = Math.min(anchor.startOffset, text.length);
+      var end = Math.min(anchor.endOffset, text.length);
+      if (start >= end) return [];
+
+      var range = document.createRange();
       range.setStart(node, start);
       range.setEnd(node, end);
+      return Array.from(range.getClientRects());
+   }
 
-      const span = document.createElement('span');
-      span.className = 'af-highlight';
-      span.dataset.afIdx = String(idx);
-      span.title = annotation.comment;
+   function rectsForLegacy(annotation) {
+      var node = resolveXPath(annotation.xpath);
+      if (!node || node.nodeType !== Node.TEXT_NODE) return [];
 
-      const isStale = annotation.contentHash !== contentHash;
+      var text = node.textContent || '';
+      var start = text.indexOf(annotation.quote);
+      if (start === -1) return [];
+
+      return rectsForAnchor({ xpath: annotation.xpath, startOffset: start, endOffset: start + annotation.quote.length });
+   }
+
+   function rectsForAnnotation(annotation) {
+      if (annotation.anchors && annotation.anchors.length > 0) {
+         var allRects = [];
+         annotation.anchors.forEach(function(a) {
+            allRects = allRects.concat(rectsForAnchor(a));
+         });
+         return allRects;
+      }
+      if (annotation.xpath) return rectsForLegacy(annotation);
+      return [];
+   }
+
+   function createHighlightDiv(rect, idx, annotation, extraClass) {
+      var div = document.createElement('div');
+      div.className = 'af-highlight' + (extraClass ? ' ' + extraClass : '');
+      div.dataset.afIdx = String(idx);
+      div.title = annotation.comment || '';
+      div.style.top = (window.scrollY + rect.top) + 'px';
+      div.style.left = (window.scrollX + rect.left) + 'px';
+      div.style.width = rect.width + 'px';
+      div.style.height = rect.height + 'px';
+
+      var isStale = annotation.contentHash !== contentHash;
       if (isStale) {
-         span.classList.add('af-stale');
-         if (showStale) span.classList.add('af-show-stale');
+         div.classList.add('af-stale');
+         if (showStale) div.classList.add('af-show-stale');
       }
 
-      span.addEventListener('click', (e) => {
+      div.addEventListener('click', function(e) {
          e.stopPropagation();
          onHighlightClick(idx);
       });
 
-      try {
-         range.surroundContents(span);
-      } catch {
-         // Fallback: extractContents + wrap
-         const fragment = range.extractContents();
-         span.appendChild(fragment);
-         range.insertNode(span);
-      }
-   }
-
-   function renderHighlightLegacy(annotation, idx) {
-      const node = resolveXPath(annotation.xpath);
-      if (!node || node.nodeType !== Node.TEXT_NODE) return;
-
-      const text = node.textContent || '';
-      const start = text.indexOf(annotation.quote);
-      if (start === -1) return;
-
-      renderHighlightAnchor(
-         { xpath: annotation.xpath, startOffset: start, endOffset: start + annotation.quote.length },
-         idx,
-         annotation,
-      );
-   }
-
-   function renderHighlight(annotation, idx) {
-      if (annotation.anchors && annotation.anchors.length > 0) {
-         annotation.anchors.forEach(a => renderHighlightAnchor(a, idx, annotation));
-      } else if (annotation.xpath) {
-         renderHighlightLegacy(annotation, idx);
-      }
+      return div;
    }
 
    function renderAllHighlights() {
-      document.querySelectorAll('.af-highlight').forEach(el => {
-         const parent = el.parentNode;
-         if (parent) {
-            parent.replaceChild(document.createTextNode(el.textContent || ''), el);
-            parent.normalize();
-         }
+      var container = getHighlightContainer();
+      container.innerHTML = '';
+      annotations.forEach(function(a, i) {
+         var rects = rectsForAnnotation(a);
+         rects.forEach(function(r) {
+            container.appendChild(createHighlightDiv(r, i, a, ''));
+         });
       });
-      annotations.forEach((a, i) => renderHighlight(a, i));
    }
 
    function removeTempHighlights() {
-      document.querySelectorAll('.af-highlight-temp').forEach(el => {
-         const parent = el.parentNode;
-         if (parent) {
-            parent.replaceChild(document.createTextNode(el.textContent || ''), el);
-            parent.normalize();
-         }
+      document.querySelectorAll('.af-highlight-temp').forEach(function(el) { el.remove(); });
+   }
+
+   function renderTempHighlights(rects) {
+      var container = getHighlightContainer();
+      rects.forEach(function(r) {
+         var div = document.createElement('div');
+         div.className = 'af-highlight af-highlight-temp';
+         div.style.top = (window.scrollY + r.top) + 'px';
+         div.style.left = (window.scrollX + r.left) + 'px';
+         div.style.width = r.width + 'px';
+         div.style.height = r.height + 'px';
+         container.appendChild(div);
       });
    }
+
+   // Reposition overlays on scroll/resize
+   var repositionTimer = null;
+   function scheduleReposition() {
+      clearTimeout(repositionTimer);
+      repositionTimer = setTimeout(renderAllHighlights, 100);
+   }
+   window.addEventListener('scroll', scheduleReposition, { passive: true });
+   window.addEventListener('resize', scheduleReposition);
 
    // ── Popup ──────────────────────────────────────────────────
    let popup = null;
@@ -177,7 +205,7 @@
 
    let pendingAnnotation = null;
 
-   function showPopup(annotation, idx, anchorEl) {
+   function showPopup(annotation, idx, positionRect) {
       if (!popup) popup = createPopup();
 
       const quote = popup.querySelector('.af-popup-quote');
@@ -190,9 +218,8 @@
       textarea.value = annotation.comment || '';
       deleteBtn.style.display = (idx !== null) ? 'inline-block' : 'none';
 
-      const rect = anchorEl.getBoundingClientRect();
-      popup.style.top = (window.scrollY + rect.bottom + 8) + 'px';
-      popup.style.left = Math.max(8, rect.left) + 'px';
+      popup.style.top = (window.scrollY + positionRect.bottom + 8) + 'px';
+      popup.style.left = Math.max(8, positionRect.left) + 'px';
       popup.classList.add('visible');
       textarea.focus();
 
@@ -254,26 +281,13 @@
 
       const annotation = { quote, comment: '', anchors, contentHash, createdAt: new Date().toISOString() };
 
-      anchors.forEach(a => {
-         const node = resolveXPath(a.xpath);
-         if (!node) return;
-         const r = document.createRange();
-         r.setStart(node, a.startOffset);
-         r.setEnd(node, a.endOffset);
-         const span = document.createElement('span');
-         span.className = 'af-highlight af-highlight-temp';
-         try {
-            r.surroundContents(span);
-         } catch {
-            const fragment = r.extractContents();
-            span.appendChild(fragment);
-            r.insertNode(span);
-         }
-      });
+      var allRects = Array.from(range.getClientRects());
+      if (allRects.length === 0) allRects = [range.getBoundingClientRect()];
+      renderTempHighlights(allRects);
 
       pendingAnnotation = annotation;
-      const firstSpan = document.querySelector('.af-highlight-temp');
-      if (firstSpan) showPopup(annotation, null, firstSpan);
+      var lastRect = allRects[allRects.length - 1];
+      showPopup(annotation, null, lastRect);
    }
 
    function onHighlightClick(idx) {
@@ -285,8 +299,10 @@
       const annotation = annotations[idx];
       if (!annotation) return;
 
-      const span = document.querySelector('[data-af-idx="' + idx + '"]');
-      if (span) showPopup(annotation, idx, span);
+      var rects = rectsForAnnotation(annotation);
+      if (rects.length === 0) return;
+      var lastRect = rects[rects.length - 1];
+      showPopup(annotation, idx, lastRect);
    }
 
    // ── Selection listeners ────────────────────────────────────
@@ -442,11 +458,11 @@
    }
 
    function scrollToHighlight(idx) {
-      const span = document.querySelector('[data-af-idx="' + idx + '"]');
-      if (span) {
-         span.scrollIntoView({ behavior: 'smooth', block: 'center' });
-         span.classList.add('af-flash');
-         setTimeout(() => span.classList.remove('af-flash'), 1200);
+      var divs = document.querySelectorAll('.af-highlight[data-af-idx="' + idx + '"]');
+      if (divs.length > 0) {
+         divs[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+         divs.forEach(function(d) { d.classList.add('af-flash'); });
+         setTimeout(function() { divs.forEach(function(d) { d.classList.remove('af-flash'); }); }, 1200);
       }
    }
 

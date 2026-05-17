@@ -93,10 +93,11 @@ export function registerTools(server: McpServer): void {
          description: [
             'Performs one or more find/replace edits on an existing plan.',
             'Takes planId and an edits array of { old, new } pairs applied sequentially.',
-            'Backs up the current version to {planId}.v{N}.html before writing.',
+            'IMPORTANT: Include ALL edits in a single call — each call overwrites the plan.',
+            'Versions are only created when get_feedback is called, NOT on each update.',
             'Atomic — if any old string is not found, the entire operation fails and no changes are written.',
             'Marks stale annotations when the content hash changes.',
-            'Returns { planId, filePath, version, appliedEdits }.',
+            'Returns { planId, filePath, appliedEdits }.',
          ].join(' '),
          inputSchema: z.object({
             planId: z.string().describe('Plan identifier'),
@@ -142,7 +143,6 @@ export function registerTools(server: McpServer): void {
             html = html.slice(0, idx) + newStr + html.slice(idx + oldStr.length);
          }
 
-         const backupVersion = await backupCurrentVersion(planId);
          const meta = await writePlan(planId, html);
 
          return {
@@ -151,7 +151,6 @@ export function registerTools(server: McpServer): void {
                text: JSON.stringify({
                   planId: meta.planId,
                   filePath: meta.filePath,
-                  version: backupVersion + 1,
                   appliedEdits: edits.length,
                }),
             }],
@@ -165,11 +164,12 @@ export function registerTools(server: McpServer): void {
          title: 'Get Feedback',
          description: [
             'Requests feedback on a plan and blocks until the user submits it.',
+            'Creates a versioned backup of the plan before serving it for review.',
             'The plan is served at /plans/{planId} with the annotation overlay injected at serve-time.',
             'The dashboard shows a notification when feedback is pending.',
             'The tool call never times out — it resolves when the user clicks "Submit Feedback".',
             'Collects text annotations, embedded input values, and the user\'s message.',
-            'Returns { annotations, inputValues, submittedAt }.',
+            'Returns { annotations, inputValues, submittedAt, version }.',
          ].join(' '),
          inputSchema: z.object({
             planId: z.string().describe('Plan identifier'),
@@ -177,9 +177,10 @@ export function registerTools(server: McpServer): void {
          }),
       },
       async ({ planId, message }) => {
+         const version = await backupCurrentVersion(planId);
          const payload = await waitForFeedback(planId, message);
          return {
-            content: [{ type: 'text', text: JSON.stringify(payload) }],
+            content: [{ type: 'text', text: JSON.stringify({ ...payload, version }) }],
          };
       },
    );

@@ -27,16 +27,21 @@ The server starts at `http://localhost:3005`. Override with
 | `POST /plans/:planId/feedback` | Submit feedback (unblocks `get_feedback`) |
 | `GET /plans/:planId/annotations` | Load saved annotations |
 | `PUT /plans/:planId/annotations` | Auto-save annotations |
+| `GET /api/dashboard-config` | Dashboard config (display names, preferences) |
+| `PUT /api/workspaces/:path/name` | Set workspace display name |
+| `DELETE /api/workspaces/:path` | Remove workspace from dashboard |
+| `PUT /api/plan-preferences` | Save plan preferences (max 500 chars) |
 | `GET /health` | Health check |
 
 ## MCP Tools
 
 | Tool | Description |
 | --- | --- |
+| `init_plan` | Get user preferences — **call before** `create_plan` |
 | `create_plan` | Create a new HTML plan document |
 | `read_plan` | Read plan content with line numbers |
-| `update_plan` | Find/replace edits with version backup |
-| `get_feedback` | Block until user submits annotated feedback |
+| `update_plan` | Find/replace edits (batch all edits in one call) |
+| `get_feedback` | Create version backup, then block until user submits feedback |
 
 ## Environment Variables
 
@@ -93,7 +98,8 @@ Plans are stored project-locally:
 ```
 
 The workspace registry at `~/.ai-feedback/workspaces.json` maps each
-`planId` to its `workspacePath`.
+`planId` to its `workspacePath`. Dashboard config (display names,
+plan preferences) is stored at `~/.ai-feedback/dashboard-config.json`.
 
 ## Testing
 

@@ -43,27 +43,31 @@
    color: #4CAF50; font-weight: bold;
 }
 
-/* Highlights */
-.af-highlight {
-   background: rgba(255, 230, 0, 0.3);
-   border-bottom: 2px solid rgba(255, 200, 0, 0.6);
-   cursor: pointer; position: relative;
+/* Highlight overlay container */
+#af-highlight-container {
+   position: absolute; top: 0; left: 0; width: 0; height: 0;
+   pointer-events: none; z-index: 1;
 }
-.af-highlight:hover { background: rgba(255, 230, 0, 0.5); }
+
+/* Highlights (positioned overlay divs) */
+.af-highlight {
+   position: absolute; background: rgba(255, 230, 0, 0.25);
+   border-radius: 2px; cursor: pointer; pointer-events: auto;
+}
+.af-highlight:hover { background: rgba(255, 230, 0, 0.45); }
 .af-highlight.af-stale {
-   background: rgba(150, 150, 150, 0.15);
-   border-bottom-color: rgba(150, 150, 150, 0.3);
+   background: rgba(150, 150, 150, 0.12);
    display: none;
 }
-.af-highlight.af-stale.af-show-stale { display: inline; }
+.af-highlight.af-stale.af-show-stale { display: block; }
 .af-highlight-temp {
-   background: rgba(255, 230, 0, 0.25);
-   border-bottom: 2px dashed rgba(255, 200, 0, 0.5);
+   background: rgba(255, 230, 0, 0.2);
+   pointer-events: none;
 }
 
 @keyframes af-flash-anim {
-   0%, 100% { background: rgba(255, 230, 0, 0.3); }
-   50% { background: rgba(255, 230, 0, 0.7); }
+   0%, 100% { background: rgba(255, 230, 0, 0.25); }
+   50% { background: rgba(255, 230, 0, 0.6); }
 }
 .af-highlight.af-flash { animation: af-flash-anim 0.4s ease 3; }
 
