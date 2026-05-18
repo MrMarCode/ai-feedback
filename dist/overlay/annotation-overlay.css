@@ -27,10 +27,27 @@ body { padding-top: 2.25rem; }
 
 @keyframes af-card-flash {
    0%, 100% { background: transparent; }
-   50% { background: oklch(var(--p) / 0.15); }
+   50% { background: rgba(99, 102, 241, 0.15); }
 }
 .af-card-flash { animation: af-card-flash 0.4s ease 3; }
 
 /* Sidebar resize handle */
 #af-sidebar { resize: horizontal; direction: rtl; }
 #af-sidebar > * { direction: ltr; }
+
+/* Diff navigation — applied directly to changed elements */
+.af-changed {
+   border-left: 3px solid rgba(74, 222, 128, 0.4);
+   padding-left: 6px;
+}
+
+.af-glow {
+   animation: af-glow-pulse 4s ease forwards;
+}
+
+@keyframes af-glow-pulse {
+   0%   { background: rgba(74, 222, 128, 0);    box-shadow: none; }
+   6%   { background: rgba(74, 222, 128, 0.08); box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.15); }
+   70%  { background: rgba(74, 222, 128, 0.08); box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.15); }
+   100% { background: rgba(74, 222, 128, 0);    box-shadow: none; }
+}

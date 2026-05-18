@@ -1,10 +1,317 @@
-/* Annotation overlay — injected at serve-time. Uses Alpine.js + daisyUI. */
+/* Annotation overlay — self-bootstrapping. Loads its own deps and DOM. */
 (function() {
    'use strict';
 
-   var planId = window.__afPlanId;
-   var contentHash = window.__afContentHash;
-   var readOnly = window.__afReadOnly;
+   var cfg = window.__afConfig || {};
+   var planId = cfg.planId;
+   var contentHash = cfg.contentHash;
+   var readOnly = cfg.readOnly;
+
+   // ── Self-bootstrap: load dependencies ───────────────────────
+   function loadCSS(href) {
+      if (document.querySelector('link[href="' + href + '"]')) return;
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      document.head.appendChild(link);
+   }
+
+   function loadScript(src, attrs) {
+      if (document.querySelector('script[src="' + src + '"]')) {
+         return Promise.resolve();
+      }
+      return new Promise(function(resolve, reject) {
+         var s = document.createElement('script');
+         s.src = src;
+         if (attrs) {
+            Object.keys(attrs).forEach(function(k) {
+               s.setAttribute(k, attrs[k]);
+            });
+         }
+         s.onload = resolve;
+         s.onerror = reject;
+         document.head.appendChild(s);
+      });
+   }
+
+   function injectOverlayCSS() {
+      var style = document.createElement('style');
+      style.id = 'af-overlay-styles';
+      style.textContent = [
+         'body { padding-top: 2.25rem; }',
+         '#af-highlight-container { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: none; z-index: 1; }',
+         '.af-highlight { position: absolute; background: rgba(255, 230, 0, 0.25); border-radius: 2px; cursor: pointer; pointer-events: auto; }',
+         '.af-highlight:hover { background: rgba(255, 230, 0, 0.45); }',
+         '.af-highlight.af-stale { background: rgba(150, 150, 150, 0.12); display: none; }',
+         '.af-highlight.af-stale.af-show-stale { display: block; }',
+         '.af-highlight-temp { background: rgba(255, 230, 0, 0.2); pointer-events: none; }',
+         '@keyframes af-flash-anim { 0%, 100% { background: rgba(255, 230, 0, 0.25); } 50% { background: rgba(255, 230, 0, 0.6); } }',
+         '.af-highlight.af-flash { animation: af-flash-anim 0.4s ease 3; }',
+         '@keyframes af-card-flash { 0%, 100% { background: transparent; } 50% { background: rgba(99, 102, 241, 0.15); } }',
+         '.af-card-flash { animation: af-card-flash 0.4s ease 3; }',
+         '#af-sidebar { resize: horizontal; direction: rtl; }',
+         '#af-sidebar > * { direction: ltr; }',
+         '.af-changed { border-left: 3px solid rgba(74, 222, 128, 0.4); padding-left: 6px; }',
+         '.af-glow { animation: af-glow-pulse 4s ease forwards; }',
+         '@keyframes af-glow-pulse { 0% { background: rgba(74, 222, 128, 0); box-shadow: none; } 6% { background: rgba(74, 222, 128, 0.08); box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.15); } 70% { background: rgba(74, 222, 128, 0.08); box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.15); } 100% { background: rgba(74, 222, 128, 0); box-shadow: none; } }',
+         '[x-cloak] { display: none !important; }',
+      ].join('\n');
+      document.head.appendChild(style);
+   }
+
+   function applyTheme() {
+      var saved = localStorage.getItem('af-theme');
+      if (saved) {
+         document.documentElement.setAttribute('data-theme', saved);
+      } else if (
+         window.matchMedia('(prefers-color-scheme: light)').matches
+      ) {
+         document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+         document.documentElement.setAttribute('data-theme', 'dark');
+      }
+   }
+
+   function escapeHtml(str) {
+      return str
+         .replace(/&/g, '&amp;')
+         .replace(/</g, '&lt;')
+         .replace(/>/g, '&gt;')
+         .replace(/"/g, '&quot;');
+   }
+
+   function buildOverlayDOM() {
+      var frag = document.createDocumentFragment();
+
+      // ── Overlay bar ──
+      var bar = document.createElement('div');
+      bar.id = 'af-overlay-bar';
+      bar.className = 'navbar bg-base-300 fixed top-0 left-0 right-0 z-[99999] min-h-0 h-9 px-3 gap-2 shadow-md font-mono text-xs';
+      var barHTML = '<span class="text-base-content/60">'
+         + escapeHtml(cfg.workspaceName || '') + '</span>'
+         + '<span class="text-base-content/30">›</span>'
+         + '<span class="text-base-content/80">'
+         + escapeHtml(planId || '') + '</span>';
+
+      if (cfg.versionOptions) {
+         barHTML += cfg.versionOptions;
+      }
+      if (!readOnly) {
+         barHTML += ' <button class="btn btn-xs btn-ghost font-mono" x-data'
+            + ' x-on:click="$store.af.toggleStale()"'
+            + ' x-text="$store.af.showStale'
+            + " ? 'Hide stale notes' : 'Show stale notes'"
+            + '"></button>';
+      }
+      if (readOnly) {
+         barHTML += ' <span class="badge badge-neutral badge-sm">'
+            + 'Read-only</span>';
+      }
+      if (cfg.feedbackMessage) {
+         barHTML += ' <div class="badge badge-info badge-sm max-w-xs'
+            + ' truncate">'
+            + escapeHtml(cfg.feedbackMessage) + '</div>';
+      }
+      barHTML += ' <span x-data x-show="$store.af.submitted" x-cloak'
+         + ' class="text-success font-bold">✓ Feedback submitted</span>';
+      bar.innerHTML = barHTML;
+      frag.appendChild(bar);
+
+      // ── Popup ──
+      var popup = document.createElement('div');
+      popup.id = 'af-popup';
+      popup.setAttribute('x-data', '');
+      popup.setAttribute('x-show', '$store.af.popupVisible');
+      popup.style.display = 'none';
+      popup.className = 'card bg-base-200 border border-base-content/20'
+         + ' shadow-xl fixed z-[100000] min-w-72 max-w-sm p-4';
+      popup.setAttribute('x-bind:style',
+         "'top:' + $store.af.popupTop + ';left:' + $store.af.popupLeft");
+
+      var popupHTML = '<p class="text-xs text-base-content/50 italic'
+         + ' border-l-2 border-base-content/20 pl-2 mb-2 max-h-10'
+         + ' overflow-hidden" x-text="$store.af.popupQuote"></p>'
+         + '<textarea class="textarea textarea-bordered textarea-sm'
+         + ' w-full min-h-16" placeholder="Add your comment…"'
+         + ' x-model="$store.af.popupComment"'
+         + ' x-ref="popupTextarea"></textarea>'
+         + '<div class="flex gap-2 mt-2 items-center">';
+
+      if (!readOnly && cfg.sttEnabled) {
+         popupHTML += '<button class="btn btn-sm btn-ghost" x-data'
+            + ' x-on:click="$store.af.toggleMic($refs.popupTextarea)"'
+            + ' x-bind:class="$store.af.micActive'
+            + " ? 'text-error animate-pulse' : ''" + '"'
+            + ' title="Voice comment (mic)">🎤</button>';
+      }
+
+      popupHTML += '<span class="flex-1"></span>'
+         + '<button class="btn btn-sm btn-error"'
+         + ' x-show="$store.af.popupIdx !== null"'
+         + ' x-on:click="$store.af.deleteFromPopup()">Delete</button>'
+         + '<button class="btn btn-sm btn-ghost"'
+         + ' x-on:click="$store.af.cancelPopup()">Cancel</button>'
+         + '<button class="btn btn-sm btn-success"'
+         + ' x-on:click="$store.af.savePopup()">Save</button>'
+         + '</div>';
+      popup.innerHTML = popupHTML;
+      frag.appendChild(popup);
+
+      // ── Sidebar ──
+      var sidebar = document.createElement('div');
+      sidebar.id = 'af-sidebar';
+      sidebar.setAttribute('x-data', '');
+      sidebar.setAttribute('x-show', '$store.af.sidebarOpen');
+      sidebar.style.display = 'none';
+      sidebar.setAttribute('x-transition:enter',
+         'transition ease-out duration-200');
+      sidebar.setAttribute('x-transition:enter-start',
+         'translate-x-full');
+      sidebar.setAttribute('x-transition:enter-end', 'translate-x-0');
+      sidebar.setAttribute('x-transition:leave',
+         'transition ease-in duration-150');
+      sidebar.setAttribute('x-transition:leave-start', 'translate-x-0');
+      sidebar.setAttribute('x-transition:leave-end',
+         'translate-x-full');
+      sidebar.className = 'fixed top-0 right-0 w-80 h-screen z-[99998]'
+         + ' bg-base-200/80 backdrop-blur-xl border-l'
+         + ' border-base-content/10 overflow-y-auto pt-10 min-w-60'
+         + ' max-w-xl';
+
+      var sidebarHTML = '<div class="flex items-center justify-between'
+         + ' px-4 py-3 border-b border-base-content/10">'
+         + '<span class="font-semibold text-sm">Comments'
+         + ' <span class="badge badge-primary badge-sm ml-1"'
+         + ' x-text="$store.af.activeAnnotations.length"></span></span>'
+         + '</div>'
+         + '<template x-for="a in $store.af.orderedAnnotations"'
+         + ' :key="$store.af.realIdx(a)">'
+         + '<div class="af-sb-card border-b border-base-content/10'
+         + ' px-4 py-3"'
+         + ' x-bind:data-idx="$store.af.realIdx(a)">'
+         + '<div class="flex items-start justify-between gap-2 mb-1">'
+         + '<div x-show="a.quote" class="text-xs text-base-content/50'
+         + ' italic border-l-2 border-base-content/20 pl-2 max-h-9'
+         + ' overflow-hidden flex-1 cursor-pointer'
+         + ' hover:text-base-content/70 hover:border-primary"'
+         + ' x-on:click="$store.af.scrollToHighlight('
+         + '$store.af.realIdx(a))"'
+         + " x-text=\"'\\\"' + a.quote.slice(0, 120)"
+         + " + (a.quote.length > 120 ? '…' : '') + '\\\"'\"></div>"
+         + '<div x-show="!a.quote" class="text-xs text-primary italic'
+         + ' border-l-2 border-primary pl-2">Comment</div>';
+
+      if (!readOnly) {
+         sidebarHTML += '<button class="btn btn-xs btn-ghost text-error'
+            + ' opacity-60 hover:opacity-100"'
+            + ' x-on:click="$store.af.deleteAnnotation('
+            + '$store.af.realIdx(a))">✕</button>';
+      }
+
+      sidebarHTML += '</div>'
+         + '<textarea class="textarea textarea-bordered textarea-sm'
+         + ' w-full min-h-8 resize-none overflow-hidden leading-snug"'
+         + (readOnly ? ' readonly' : '')
+         + ' x-bind:data-idx="$store.af.realIdx(a)"'
+         + ' x-text="a.comment"'
+         + ' x-on:blur="$store.af.updateComment('
+         + '$store.af.realIdx(a), $el.value)"'
+         + " x-on:input=\"$el.style.height = 'auto';"
+         + " $el.style.height = $el.scrollHeight + 'px'\""
+         + " x-init=\"$nextTick(() => { $el.style.height = 'auto';"
+         + " $el.style.height = $el.scrollHeight + 'px' })\">"
+         + '</textarea></div></template>';
+      sidebar.innerHTML = sidebarHTML;
+      frag.appendChild(sidebar);
+
+      // ── FABs ──
+      var toggleBtn = document.createElement('button');
+      toggleBtn.setAttribute('x-data', '');
+      toggleBtn.className = 'btn btn-circle btn-sm bg-base-300'
+         + ' border-base-content/20 shadow-lg fixed top-10 right-4'
+         + ' z-[99999] text-lg';
+      toggleBtn.setAttribute('x-on:click',
+         '$store.af.sidebarOpen = !$store.af.sidebarOpen');
+      toggleBtn.setAttribute('x-text',
+         "$store.af.sidebarOpen ? '→' : '☰'");
+      toggleBtn.title = 'Toggle comments sidebar';
+      frag.appendChild(toggleBtn);
+
+      if (!readOnly) {
+         var addBtn = document.createElement('button');
+         addBtn.setAttribute('x-data', '');
+         addBtn.className = 'btn btn-circle btn-primary shadow-lg'
+            + ' fixed bottom-6 right-6 z-[99999] text-2xl font-light';
+         addBtn.setAttribute('x-on:click',
+            '$store.af.addGeneralComment()');
+         addBtn.title = 'Add general comment';
+         addBtn.textContent = '+';
+         frag.appendChild(addBtn);
+      }
+
+      if (cfg.feedbackPending && !readOnly) {
+         var submitBtn = document.createElement('button');
+         submitBtn.setAttribute('x-data', '');
+         submitBtn.setAttribute('x-show', '!$store.af.submitted');
+         submitBtn.className = 'btn btn-success shadow-lg fixed'
+            + ' bottom-20 right-6 z-[99999]';
+         submitBtn.setAttribute('x-on:click',
+            '$store.af.submitFeedback()');
+         submitBtn.textContent = 'Submit Feedback';
+         frag.appendChild(submitBtn);
+      }
+
+      if (cfg.previousHtml !== undefined && cfg.previousHtml !== null) {
+         var diffDiv = document.createElement('div');
+         diffDiv.setAttribute('x-data', 'afDiff');
+         diffDiv.setAttribute('x-cloak', '');
+         diffDiv.setAttribute('x-on:keydown.left.window',
+            "if (!['INPUT','TEXTAREA','SELECT']"
+            + '.includes($event.target.tagName)) goToPrev()');
+         diffDiv.setAttribute('x-on:keydown.right.window',
+            "if (!['INPUT','TEXTAREA','SELECT']"
+            + '.includes($event.target.tagName)) goToNext()');
+         diffDiv.innerHTML = '<div x-show="clusters.length > 0"'
+            + ' class="fixed bottom-6 left-6 z-[99999] flex flex-col'
+            + ' items-center gap-1.5">'
+            + '<span class="text-xs text-base-content/50"'
+            + " x-text=\"clusters.length + ' changed'\"></span>"
+            + '<button class="btn btn-circle btn-sm bg-base-300'
+            + ' border-base-content/20 shadow-lg"'
+            + ' x-on:click="goToPrev()"'
+            + ' title="Previous change (←)">↑</button>'
+            + '<button class="btn btn-circle btn-sm bg-base-300'
+            + ' border-base-content/20 shadow-lg"'
+            + ' x-on:click="goToNext()"'
+            + ' title="Next change (→)">↓</button></div>';
+         frag.appendChild(diffDiv);
+      }
+
+      document.body.appendChild(frag);
+   }
+
+   // ── Load deps, build DOM, then start Alpine ──
+   injectOverlayCSS();
+   applyTheme();
+   loadCSS('https://cdn.jsdelivr.net/npm/daisyui@5');
+   loadCSS('https://cdn.jsdelivr.net/npm/daisyui@5/themes.css');
+
+   buildOverlayDOM();
+
+   loadScript('https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4')
+      .then(function() {
+         return loadScript(
+            'https://cdn.jsdelivr.net/npm/alpinejs@3.15.11/dist/cdn.min.js'
+         );
+      });
+
+   if (cfg.sttEnabled) {
+      import(
+         'https://cdn.jsdelivr.net/npm/@moonshine-ai/moonshine-js@latest/dist/moonshine.min.js'
+      ).then(function(m) {
+         window.__afMoonshine = m;
+      }).catch(function() {});
+   }
 
    // ── XPath helpers ──────────────────────────────────────────
    function getXPath(node) {
@@ -528,8 +835,8 @@
       });
 
       // ── STT keyboard shortcut ──
-      if (window.__afSttEnabled && window.__afSttShortcut) {
-         var parts = window.__afSttShortcut.split('+');
+      if (cfg.sttEnabled && cfg.sttShortcut) {
+         var parts = cfg.sttShortcut.split('+');
          var sttCode = parts[parts.length - 1];
          var sttMods = {
             ctrl: parts.indexOf('Ctrl') !== -1,
@@ -619,7 +926,7 @@
             },
 
             _computeDiff: function() {
-               var prevHtml = window.__afPrevHtml;
+               var prevHtml = cfg.previousHtml;
                if (!prevHtml) return;
                var self = this;
 

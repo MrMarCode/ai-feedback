@@ -51,13 +51,28 @@ async function resolveWorkspace(planId: string): Promise<string> {
    return ws;
 }
 
+function ensureStandaloneDocument(html: string): string {
+   if (/<html[\s>]/i.test(html)) return html;
+   return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+${html}
+</body>
+</html>`;
+}
+
 export async function createPlan(planId: string, html: string, workspacePath: string): Promise<PlanMeta> {
    const dir = plansDir(workspacePath);
    await mkdir(dir, { recursive: true });
    await registerWorkspace(planId, workspacePath);
 
+   const stored = ensureStandaloneDocument(html);
    const filePath = planPath(workspacePath, planId);
-   await writeFile(filePath, html, 'utf-8');
+   await writeFile(filePath, stored, 'utf-8');
 
    return {
       planId,

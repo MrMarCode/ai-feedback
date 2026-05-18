@@ -5,7 +5,7 @@
    "type": "module",
    "main": "dist/index.js",
    "scripts": {
-      "build": "tsc && cp -r src/overlay dist/overlay",
+      "build": "tsc && rm -rf dist/overlay && cp -r src/overlay dist/overlay",
       "start": "node dist/index.js",
       "dev": "tsx watch src/index.ts",
       "test": "node --import tsx/esm --test tests/**/*.test.ts"
