@@ -7,6 +7,7 @@ import { readPlan, listVersions, getPlanFilePath } from '../storage/plan-store.j
 import { contentHash } from '../storage/content-hash.js';
 import { isPending, getPendingMessage, allPending } from '../feedback/pending.js';
 import { allWorkspaces, lookupWorkspace } from '../storage/workspace-registry.js';
+import { getDashboardConfig } from '../storage/dashboard-config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const overlayDir = join(__dirname, '..', 'overlay');
@@ -61,6 +62,7 @@ router.get('/plans/:planId', async (req, res) => {
 
       const wsPath = await lookupWorkspace(planId);
       const workspaceName = wsPath ? basename(wsPath) : planId;
+      const dashConfig = await getDashboardConfig();
 
       const wrapped = wrapWithOverlay(html, {
          planId,
@@ -73,6 +75,8 @@ router.get('/plans/:planId', async (req, res) => {
          hash,
          currentVersion: versionParam || null,
          previousHtml,
+         sttEnabled: dashConfig.sttEnabled,
+         sttShortcut: dashConfig.sttShortcut,
       });
 
       res.type('html').send(wrapped);
@@ -93,6 +97,8 @@ interface WrapOptions {
    hash: string;
    currentVersion: string | null;
    previousHtml: string | null;
+   sttEnabled: boolean;
+   sttShortcut: string;
 }
 
 function wrapWithOverlay(html: string, opts: WrapOptions): string {
@@ -117,6 +123,10 @@ function wrapWithOverlay(html: string, opts: WrapOptions): string {
 <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"><\/script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.11/dist/cdn.min.js"><\/script>
+<script type="module">
+import * as Moonshine from "https://cdn.jsdelivr.net/npm/@moonshine-ai/moonshine-js@latest/dist/moonshine.min.js";
+window.__afMoonshine = Moonshine;
+<\/script>
 <script>
 (function(){
    var saved = localStorage.getItem('af-theme');
@@ -147,9 +157,9 @@ function wrapWithOverlay(html: string, opts: WrapOptions): string {
 </div>
 
 <!-- ── Plan content ── -->
-${html}
+${extractBodyContent(html)}
 
-<!-- ── Annotation popup (modal-like, positioned absolutely) ── -->
+<!-- ── Annotation popup (fixed-position, viewport-relative) ── -->
 <div id="af-popup" x-data x-show="$store.af.popupVisible" x-cloak
    class="card bg-base-200 border border-base-content/20 shadow-xl fixed z-[100000] min-w-72 max-w-sm p-4"
    x-bind:style="'top:' + $store.af.popupTop + ';left:' + $store.af.popupLeft">
@@ -159,7 +169,13 @@ ${html}
       placeholder="Add your comment…"
       x-model="$store.af.popupComment"
       x-ref="popupTextarea"></textarea>
-   <div class="flex gap-2 mt-2 justify-end">
+   <div class="flex gap-2 mt-2 items-center">
+      ${(!opts.readOnly && opts.sttEnabled) ? `
+      <button class="btn btn-sm btn-ghost" x-data
+         x-on:click="$store.af.toggleMic($refs.popupTextarea)"
+         x-bind:class="$store.af.micActive ? 'text-error animate-pulse' : ''"
+         title="Voice comment (mic)">🎤</button>` : ''}
+      <span class="flex-1"></span>
       <button class="btn btn-sm btn-error" x-show="$store.af.popupIdx !== null"
          x-on:click="$store.af.deleteFromPopup()">Delete</button>
       <button class="btn btn-sm btn-ghost"
@@ -236,6 +252,8 @@ ${opts.previousHtml !== null ? `
 window.__afPlanId = ${JSON.stringify(opts.planId)};
 window.__afContentHash = ${JSON.stringify(opts.hash)};
 window.__afReadOnly = ${opts.readOnly};
+window.__afSttEnabled = ${opts.sttEnabled};
+window.__afSttShortcut = ${JSON.stringify(opts.sttShortcut)};
 ${opts.previousHtml !== null ? `window.__afPrevHtml = ${JSON.stringify(opts.previousHtml)};` : ''}
 <\/script>
 <script>${overlayJS}<\/script>

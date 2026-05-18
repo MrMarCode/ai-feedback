@@ -295,6 +295,10 @@
          popupIdx: null,
          popupAnnotation: null,
          submitted: false,
+         micActive: false,
+         _transcriber: null,
+         _micTarget: null,
+         _committedText: '',
 
          get activeAnnotations() {
             return this.annotations.filter(function(a) { return a.contentHash === contentHash; });
@@ -322,6 +326,7 @@
          },
 
          savePopup: function() {
+            this.stopMic();
             var comment = this.popupComment.trim();
             if (!comment) {
                this.cancelPopup();
@@ -341,6 +346,7 @@
          },
 
          cancelPopup: function() {
+            this.stopMic();
             if (this.popupIdx === null) removeTempHighlights();
             this.popupVisible = false;
             this.popupAnnotation = null;
@@ -424,6 +430,55 @@
             });
          },
 
+         toggleMic: function(textarea) {
+            if (this.micActive) {
+               this.stopMic();
+               return;
+            }
+            var Moonshine = window.__afMoonshine;
+            if (!Moonshine) {
+               console.error('MoonshineJS not loaded');
+               return;
+            }
+            var self = this;
+            self._micTarget = textarea;
+            self._committedText = self.popupComment || '';
+
+            try {
+               self._transcriber = new Moonshine.MicrophoneTranscriber(
+                  'model/base',
+                  {
+                     onTranscriptionCommitted: function(text) {
+                        if (!text) return;
+                        var sep = self._committedText ? ' ' : '';
+                        self._committedText = self._committedText + sep + text;
+                        self.popupComment = self._committedText;
+                     },
+                     onTranscriptionUpdated: function(text) {
+                        if (!text) return;
+                        var sep = self._committedText ? ' ' : '';
+                        self.popupComment = self._committedText + sep + text;
+                     },
+                  },
+                  false,
+               );
+               self._transcriber.start();
+               self.micActive = true;
+            } catch (e) {
+               console.error('Failed to start mic transcriber:', e);
+            }
+         },
+
+         stopMic: function() {
+            if (this._transcriber) {
+               try { this._transcriber.stop(); } catch (e) {}
+               this._transcriber = null;
+            }
+            this.micActive = false;
+            this._micTarget = null;
+            this._committedText = '';
+         },
+
          _saveTimer: null,
          _debouncedSave: function() {
             var self = this;
@@ -460,6 +515,45 @@
          if (e.target.closest('#af-popup, #af-sidebar')) return;
          saveInputsToStorage();
       });
+
+      // ── STT keyboard shortcut ──
+      if (window.__afSttEnabled && window.__afSttShortcut) {
+         var parts = window.__afSttShortcut.split('+');
+         var sttCode = parts[parts.length - 1];
+         var sttMods = {
+            ctrl: parts.indexOf('Ctrl') !== -1,
+            alt: parts.indexOf('Alt') !== -1,
+            shift: parts.indexOf('Shift') !== -1,
+            meta: parts.indexOf('Meta') !== -1,
+         };
+         document.addEventListener('keydown', function(e) {
+            if (e.code !== sttCode) return;
+            if (e.ctrlKey !== sttMods.ctrl) return;
+            if (e.altKey !== sttMods.alt) return;
+            if (e.shiftKey !== sttMods.shift) return;
+            if (e.metaKey !== sttMods.meta) return;
+            e.preventDefault();
+
+            var store = Alpine.store('af');
+            if (!store) return;
+
+            if (store.micActive) {
+               store.stopMic();
+               return;
+            }
+
+            if (!store.popupVisible) {
+               store.addGeneralComment();
+               setTimeout(function() {
+                  var textarea = document.querySelector('#af-popup textarea');
+                  store.toggleMic(textarea);
+               }, 100);
+            } else {
+               var textarea = document.querySelector('#af-popup textarea');
+               store.toggleMic(textarea);
+            }
+         });
+      }
 
       // ── Diff navigation ────
       var DIFF_CLUSTER_GAP = 24;

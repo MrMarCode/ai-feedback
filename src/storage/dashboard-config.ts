@@ -9,12 +9,16 @@ interface DashboardConfig {
    displayNames: Record<string, string>;
    planPreferences: string;
    hiddenWorkspaces: string[];
+   sttEnabled: boolean;
+   sttShortcut: string;
 }
 
 const DEFAULT_CONFIG: DashboardConfig = {
    displayNames: {},
    planPreferences: '',
    hiddenWorkspaces: [],
+   sttEnabled: true,
+   sttShortcut: 'Alt+KeyA',
 };
 
 let cache: DashboardConfig | null = null;
@@ -65,6 +69,14 @@ export async function setPlanPreferences(preferences: string): Promise<void> {
 export async function getPlanPreferences(): Promise<string> {
    const config = await load();
    return config.planPreferences;
+}
+
+export async function setAudioSettings(sttEnabled: boolean, sttShortcut: string): Promise<void> {
+   const config = await load();
+   config.sttEnabled = sttEnabled;
+   config.sttShortcut = sttShortcut;
+   cache = config;
+   await persist(config);
 }
 
 export async function hideWorkspace(workspacePath: string): Promise<void> {

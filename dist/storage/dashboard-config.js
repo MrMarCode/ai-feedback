@@ -7,6 +7,8 @@ const DEFAULT_CONFIG = {
     displayNames: {},
     planPreferences: '',
     hiddenWorkspaces: [],
+    sttEnabled: true,
+    sttShortcut: 'Alt+KeyA',
 };
 let cache = null;
 async function load() {
@@ -49,6 +51,13 @@ export async function setPlanPreferences(preferences) {
 export async function getPlanPreferences() {
     const config = await load();
     return config.planPreferences;
+}
+export async function setAudioSettings(sttEnabled, sttShortcut) {
+    const config = await load();
+    config.sttEnabled = sttEnabled;
+    config.sttShortcut = sttShortcut;
+    cache = config;
+    await persist(config);
 }
 export async function hideWorkspace(workspacePath) {
     const config = await load();

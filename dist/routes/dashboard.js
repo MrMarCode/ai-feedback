@@ -123,27 +123,106 @@ ${workspacePaths.length === 0
         ? '<div class="text-center py-16 text-base-content/40">No workspaces registered yet.<br>Use <code class="kbd kbd-sm">create_plan</code> to get started.</div>'
         : workspaceCards}
 
+<script>
+window.__afDashConfig = ${JSON.stringify({
+        prefs: config.planPreferences,
+        sttEnabled: config.sttEnabled,
+        sttShortcut: config.sttShortcut,
+    })};
+<\/script>
+
 <!-- ── Settings modal ── -->
 <dialog id="settings-modal" class="modal"
-   x-data="{ prefs: ${JSON.stringify(config.planPreferences)}, count: ${config.planPreferences.length} }"
-   x-on:open-settings.window="$el.showModal()">
-   <div class="modal-box">
+   x-data="afSettings" x-on:open-settings.window="$el.showModal()"
+   x-on:keydown.window="recordShortcut($event)">
+   <div class="modal-box max-w-lg">
       <h2 class="text-base font-semibold mb-4">⚙ Settings</h2>
-      <label class="label text-xs text-base-content/50 mb-1">Plan Preferences (included in init_plan response, max 500 chars)</label>
-      <textarea class="textarea textarea-bordered w-full min-h-20 text-sm"
-         maxlength="500" x-model="prefs"
-         x-on:input="count = prefs.length"
-         placeholder="e.g. Use dark theme with purple accents. Keep plans concise. Include architecture diagrams..."></textarea>
-      <div class="text-xs text-base-content/40 text-right mt-1"><span x-text="count"></span>/500</div>
+
+      <div class="collapse collapse-arrow bg-base-200 mb-2">
+         <input type="checkbox" checked />
+         <div class="collapse-title font-medium text-sm">Plan Preferences</div>
+         <div class="collapse-content">
+            <p class="text-xs text-base-content/50 mb-2">Included in <code class="kbd kbd-xs">init_plan</code> response (max 500 chars)</p>
+            <textarea class="textarea textarea-bordered w-full min-h-20 text-sm"
+               maxlength="500" x-model="prefs"
+               x-on:input="count = prefs.length"
+               x-on:blur="savePrefs()"
+               placeholder="e.g. Use dark theme. Keep plans concise. Include diagrams..."></textarea>
+            <div class="text-xs text-base-content/40 text-right mt-1"><span x-text="count"></span>/500</div>
+         </div>
+      </div>
+
+      <div class="collapse collapse-arrow bg-base-200 mb-2">
+         <input type="checkbox" checked />
+         <div class="collapse-title font-medium text-sm">Speech-to-Text</div>
+         <div class="collapse-content">
+            <div class="flex items-center justify-between mb-3">
+               <span class="text-sm">Enable mic button</span>
+               <input type="checkbox" class="toggle toggle-sm toggle-primary"
+                  x-model="sttEnabled" x-on:change="saveAudio()" />
+            </div>
+            <div class="flex items-center justify-between">
+               <span class="text-sm">Shortcut</span>
+               <div class="flex items-center gap-2">
+                  <kbd class="kbd kbd-sm" x-text="sttShortcut.replace(/Key/g, '').replace(/\\+/g, ' + ')"></kbd>
+                  <button class="btn btn-xs" x-on:click="recording = !recording"
+                     x-bind:class="recording ? 'btn-warning animate-pulse' : 'btn-ghost'"
+                     x-text="recording ? 'Press shortcut...' : 'Change'"></button>
+               </div>
+            </div>
+         </div>
+      </div>
+
       <div class="modal-action">
-         <button class="btn btn-sm btn-ghost" x-on:click="$el.closest('dialog').close()">Cancel</button>
-         <button class="btn btn-sm btn-primary" x-on:click="fetch('/api/plan-preferences', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preferences: prefs }) }).then(() => $el.closest('dialog').close())">Save</button>
+         <button class="btn btn-sm btn-ghost" x-on:click="$el.closest('dialog').close()">Close</button>
       </div>
    </div>
    <form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
 
 <script>
+document.addEventListener('alpine:init', function() {
+   Alpine.data('afSettings', function() {
+      var cfg = window.__afDashConfig || {};
+      return {
+         prefs: cfg.prefs || '',
+         count: (cfg.prefs || '').length,
+         sttEnabled: cfg.sttEnabled !== false,
+         sttShortcut: cfg.sttShortcut || 'Alt+KeyA',
+         recording: false,
+         savePrefs: function() {
+            fetch('/api/plan-preferences', {
+               method: 'PUT',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({ preferences: this.prefs }),
+            });
+         },
+         saveAudio: function() {
+            fetch('/api/audio-settings', {
+               method: 'PUT',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({ sttEnabled: this.sttEnabled, sttShortcut: this.sttShortcut }),
+            });
+         },
+         recordShortcut: function(e) {
+            if (!this.recording) return;
+            e.preventDefault();
+            var parts = [];
+            if (e.ctrlKey) parts.push('Ctrl');
+            if (e.altKey) parts.push('Alt');
+            if (e.shiftKey) parts.push('Shift');
+            if (e.metaKey) parts.push('Meta');
+            if (['Control','Alt','Shift','Meta'].indexOf(e.key) === -1) parts.push(e.code);
+            if (parts.length > 1) {
+               this.sttShortcut = parts.join('+');
+               this.recording = false;
+               this.saveAudio();
+            }
+         },
+      };
+   });
+});
+
 function editWsName(encodedPath) {
    var nameEl = document.getElementById('ws-name-' + encodedPath);
    var current = nameEl.textContent;

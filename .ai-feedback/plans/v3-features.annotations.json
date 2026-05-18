@@ -368,7 +368,7 @@
    },
    {
       "quote": "",
-      "comment": "",
+      "comment": "2 more changes:\n1. Make the arrows on the bottom left instead an exapandable button. It would be a diff icon or something (maybe an eye ball open vs closed) it toggles the arrow buttons so that they show/hide. When it's in a hidden state, it doesn't show arrosw and it doesn't show green lines next to changes. When it's clicked it's expanded up to show arrows and the green. \n2. The project > plan at the top should be like a breadcrumb menu (daisyui has this). project name should be clickable and would take us back to the dashboard page.\n3. dropdown to change version should be in the center. 'show stale note' should be on the right.\n3. side panel is still cut off at the top. (menu bar cuts it off). Perhaps just add some padding?",
       "anchors": [],
       "contentHash": "925b25aaceaeceb6",
       "createdAt": "2026-05-17T20:30:41.876Z"

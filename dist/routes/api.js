@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getDashboardConfig, setDisplayName, setPlanPreferences, hideWorkspace, } from '../storage/dashboard-config.js';
+import { getDashboardConfig, setDisplayName, setPlanPreferences, setAudioSettings, hideWorkspace, } from '../storage/dashboard-config.js';
 const router = Router();
 router.get('/api/dashboard-config', async (_req, res) => {
     const config = await getDashboardConfig();
@@ -28,6 +28,15 @@ router.put('/api/plan-preferences', async (req, res) => {
     }
     await setPlanPreferences(preferences);
     res.json({ ok: true, length: Math.min(preferences.length, 500) });
+});
+router.put('/api/audio-settings', async (req, res) => {
+    const { sttEnabled, sttShortcut } = req.body;
+    if (typeof sttEnabled !== 'boolean' || typeof sttShortcut !== 'string') {
+        res.status(400).json({ error: 'sttEnabled (boolean) and sttShortcut (string) are required' });
+        return;
+    }
+    await setAudioSettings(sttEnabled, sttShortcut.slice(0, 50));
+    res.json({ ok: true });
 });
 export { router as apiRoutes };
 //# sourceMappingURL=api.js.map
