@@ -43,7 +43,7 @@ router.put('/api/plan-preferences', async (req, res) => {
    }
 
    await setPlanPreferences(preferences);
-   res.json({ ok: true, length: Math.min(preferences.length, 500) });
+   res.json({ ok: true, length: Math.min(preferences.length, 5000) });
 });
 
 router.put('/api/audio-settings', async (req, res) => {

@@ -142,13 +142,13 @@ window.__afDashConfig = ${JSON.stringify({
          <input type="checkbox" checked />
          <div class="collapse-title font-medium text-sm">Plan Preferences</div>
          <div class="collapse-content">
-            <p class="text-xs text-base-content/50 mb-2">Included in <code class="kbd kbd-xs">init_plan</code> response (max 500 chars)</p>
+            <p class="text-xs text-base-content/50 mb-2">Included in <code class="kbd kbd-xs">init_plan</code> response (max 5000 chars)</p>
             <textarea class="textarea textarea-bordered w-full min-h-20 text-sm"
-               maxlength="500" x-model="prefs"
+               maxlength="5000" x-model="prefs"
                x-on:input="count = prefs.length"
                x-on:blur="savePrefs()"
                placeholder="e.g. Use dark theme. Keep plans concise. Include diagrams..."></textarea>
-            <div class="text-xs text-base-content/40 text-right mt-1"><span x-text="count"></span>/500</div>
+            <div class="text-xs text-base-content/40 text-right mt-1"><span x-text="count"></span>/5000</div>
          </div>
       </div>
 

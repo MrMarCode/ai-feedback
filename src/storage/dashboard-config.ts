@@ -61,7 +61,7 @@ export async function removeDisplayName(workspacePath: string): Promise<void> {
 
 export async function setPlanPreferences(preferences: string): Promise<void> {
    const config = await load();
-   config.planPreferences = preferences.slice(0, 500);
+   config.planPreferences = preferences.slice(0, 5000);
    cache = config;
    await persist(config);
 }

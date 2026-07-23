@@ -30,7 +30,7 @@ The server starts at `http://localhost:3005`. Override with
 | `GET /api/dashboard-config` | Dashboard config (display names, preferences) |
 | `PUT /api/workspaces/:path/name` | Set workspace display name |
 | `DELETE /api/workspaces/:path` | Remove workspace from dashboard |
-| `PUT /api/plan-preferences` | Save plan preferences (max 500 chars) |
+| `PUT /api/plan-preferences` | Save plan preferences (max 5000 chars) |
 | `GET /health` | Health check |
 
 ## MCP Tools
